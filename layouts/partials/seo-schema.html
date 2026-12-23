@@ -1,0 +1,78 @@
+<!-- layouts/partials/seo-schema.html -->
+{{- $graph := slice -}}
+
+{{- /* 1. 全站通用：在地商家與品牌資訊 */ -}}
+{{- $dealer := dict
+  "@type" (slice "MotorcycleDealer" "AutoRepair")
+  "name" "PGO 臺中｜羿嘉車業"
+  "url" site.Home.Permalink
+  "telephone" "+886-4-2297-8816"
+  "address" (dict
+    "@type" "PostalAddress"
+    "streetAddress" "山西路二段135號"
+    "addressLocality" "北區"
+    "addressRegion" "台中市"
+    "addressCountry" "TW"
+  )
+-}}
+{{- $graph = $graph | append $dealer -}}
+
+{{- /* 2. 車款介紹單頁：有設定價格才輸出 Product 與 offers（front matter 的 price 請填純數字） */ -}}
+{{- if and (eq .Section "models") .IsPage .Params.price -}}
+  {{- $desc := .Description | default .Summary | plainify | strings.TrimSpace -}}
+  {{- $img := "images/logo.webp" | absURL -}}
+  {{- with .Params.image -}}
+    {{- $img = . | absURL -}}
+  {{- end -}}
+  {{- $offer := dict
+    "@type" "Offer"
+    "priceCurrency" "TWD"
+    "price" (replace (string .Params.price) "," "")
+    "itemCondition" "https://schema.org/NewCondition"
+    "availability" "https://schema.org/InStock"
+    "url" .Permalink
+  -}}
+  {{- with .Params.priceValidUntil -}}
+    {{- $offer = merge $offer (dict "priceValidUntil" .) -}}
+  {{- end -}}
+  {{- $product := dict
+    "@type" "Product"
+    "name" (.Title | plainify)
+    "image" $img
+    "description" $desc
+    "brand" (dict
+      "@type" "Brand"
+      "name" "PGO"
+    )
+    "offers" $offer
+  -}}
+  {{- $graph = $graph | append $product -}}
+{{- end -}}
+
+{{- /* 3. 非首頁：自動產生完整層級的麵包屑 BreadcrumbList */ -}}
+{{- if not .IsHome -}}
+  {{- $items := slice -}}
+  {{- range $i, $p := .Ancestors.Reverse | append . -}}
+    {{- $name := cond $p.IsHome "首頁" ($p.Title | plainify) -}}
+    {{- $item := dict
+      "@type" "ListItem"
+      "position" (add $i 1)
+      "name" $name
+      "item" $p.Permalink
+    -}}
+    {{- $items = $items | append $item -}}
+  {{- end -}}
+  {{- $breadcrumb := dict
+    "@type" "BreadcrumbList"
+    "itemListElement" $items
+  -}}
+  {{- $graph = $graph | append $breadcrumb -}}
+{{- end -}}
+
+{{- $schema := dict
+  "@context" "https://schema.org"
+  "@graph" $graph
+-}}
+<script type="application/ld+json">
+{{ $schema | jsonify | safeJS }}
+</script>

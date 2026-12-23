@@ -1,0 +1,639 @@
+{{ define "main" }}
+
+<style>
+    /* 整體外層容器（隔離全站深色背景與文字設定） */
+    .faq-page-wrapper,
+    .faq-page-wrapper *,
+    .faq-page-wrapper *::before,
+    .faq-page-wrapper *::after {
+        box-sizing: border-box;
+    }
+
+    .faq-page-wrapper {
+        font-family: 'Anybody', -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif;
+        background-color: #ffffff;
+        color: #240704;
+        min-height: 100vh;
+        width: 100%;
+        text-align: left;
+    }
+
+    .faq-page-wrapper .is-hidden {
+        display: none !important;
+    }
+
+    /* 1. 置頂標題區 (#E8F2FC 淺藍背景) */
+    .faq-page-wrapper .faq-hero-section {
+        width: 100%;
+        background-color: #FAF5F5;
+        /* 上方 120px 用來避開固定導覽列；若覺得上方留白過多或太少，可調整此數值 */
+        padding: 120px 16px 48px;
+        text-align: center;
+    }
+
+    .faq-page-wrapper .faq-hero-inner {
+        width: 100%;
+        max-width: 896px;
+        margin: 0 auto;
+    }
+
+    .faq-page-wrapper .faq-page-title {
+        font-size: 40px;
+        font-weight: 900;
+        letter-spacing: 0.05em;
+        color: #240704;
+        margin: 0 0 12px 0;
+        line-height: 1.25;
+        background: transparent;
+        border: none;
+        padding: 0;
+    }
+
+    .faq-page-wrapper .faq-page-subtitle {
+        color: #666666;
+        font-size: 16px;
+        font-weight: 400;
+        margin: 0 0 24px 0;
+        line-height: 1.5;
+    }
+
+    /* 關鍵字搜尋框 */
+    .faq-page-wrapper .faq-search-box {
+        width: 100%;
+        max-width: 576px;
+        margin: 0 auto;
+        position: relative;
+    }
+
+    .faq-page-wrapper .faq-search-input {
+        width: 100%;
+        height: auto;
+        margin: 0;
+        padding: 14px 48px 14px 20px;
+        font-size: 16px;
+        line-height: 1.5;
+        font-family: inherit;
+        background-color: #ffffff;
+        color: #240704;
+        border: 1px solid #e9e6e5;
+        border-radius: 16px;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+        outline: none;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        -webkit-appearance: none;
+        appearance: none;
+    }
+
+    .faq-page-wrapper .faq-search-input::placeholder {
+        color: #9ca3af;
+    }
+
+    .faq-page-wrapper .faq-search-input:focus {
+        border-color: #F03E46;
+        box-shadow: 0 0 0 3px #FAF5F5;
+    }
+
+    /* 強制鎖定放大鏡圖示尺寸，防止全站 svg 樣式將它撐大 */
+    .faq-page-wrapper .faq-search-icon {
+        position: absolute;
+        right: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 20px;
+        height: 20px;
+        color: #9ca3af;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+    }
+
+    .faq-page-wrapper .faq-search-icon svg {
+        width: 20px !important;
+        height: 20px !important;
+        max-width: 20px !important;
+        max-height: 20px !important;
+        min-width: 20px !important;
+        min-height: 20px !important;
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        position: static !important;
+    }
+
+    /* 外層內容容器 */
+    .faq-page-wrapper .faq-main-container {
+        width: 100%;
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 48px 16px;
+        color: #240704;
+    }
+
+    /* 2. 分類按鈕區塊 */
+    .faq-page-wrapper .faq-category-wrap {
+        width: 100%;
+        margin: 0 auto 40px;
+    }
+
+    .faq-page-wrapper .faq-category-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+    }
+
+    .faq-page-wrapper button.category-btn {
+        margin: 0;
+        padding: 10px 18px;
+        background-color: #ffffff;
+        color: #240704;
+        border: 1px solid #e5e7eb;
+        font-size: 16px;
+        font-weight: 700;
+        line-height: 1.4;
+        font-family: inherit;
+        border-radius: 16px;
+        cursor: pointer;
+        box-shadow: 0 1px 2px #0000000d;
+        transition: all 0.2s ease;
+    }
+
+    .faq-page-wrapper button.category-btn:hover {
+        border-color: #F03E46;
+        color: #F03E46;
+        background-color: #f7e3e3
+    }
+
+    .faq-page-wrapper button.category-btn:active {
+        transform: scale(0.95);
+    }
+
+    .faq-page-wrapper button.category-btn.is-active {
+        background-color: #F03E46;
+        color: #ffffff;
+        border-color: #F03E46;
+    }
+
+    .faq-page-wrapper button.category-btn.is-active:hover {
+        background-color: #F03E46;
+        color: #ffffff;
+    }
+
+    /* 3. FAQ 手風琴列表 */
+    .faq-page-wrapper .faq-list-container {
+        width: 100%;
+        max-width: 1280px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .faq-page-wrapper .faq-item {
+        border: 1px solid #FAF5F5;
+        border-radius: 16px;
+        overflow: hidden;
+        background-color: #ffffff;
+        box-shadow: 0 1px 2px #0000000d;
+        transition: box-shadow 0.2s ease;
+    }
+
+    .faq-page-wrapper .faq-item:hover {
+        box-shadow: 0 4px 12px #00000014;
+    }
+
+    .faq-page-wrapper button.faq-toggle {
+        width: 100%;
+        margin: 0;
+        padding: 20px 24px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        text-align: left;
+        font-size: 18px;
+        font-weight: 700;
+        line-height: 1.45;
+        font-family: inherit;
+        color: #240704;
+        background-color: transparent;
+        border: none;
+        border-radius: 0;
+        cursor: pointer;
+        box-shadow: none;
+        transition: color 0.2s ease;
+    }
+
+    .faq-page-wrapper button.faq-toggle:hover {
+        color: #F03E46;
+        background-color: transparent;
+    }
+
+    .faq-page-wrapper button.faq-toggle:focus {
+        outline: none;
+    }
+
+    .faq-page-wrapper .faq-toggle-left {
+        padding-right: 16px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        line-height: 1.45;
+    }
+
+    .faq-page-wrapper .faq-category-badge {
+        display: inline-block;
+        padding: 2px 10px;
+        font-size: 12px;
+        font-weight: 700;
+        background-color: #FAF5F5;
+        color: #F03E46;
+        border-radius: 8px;
+        flex-shrink: 0;
+        line-height: 1.6;
+    }
+
+    .faq-page-wrapper .faq-icon {
+        display: inline-block;
+        width: 24px;
+        text-align: center;
+        color: #F03E46;
+        font-size: 24px;
+        font-weight: 400;
+        line-height: 1;
+        flex-shrink: 0;
+    }
+
+    .faq-page-wrapper .faq-answer {
+        padding: 12px 24px 24px;
+        font-size: 16px;
+        color: #374151;
+        line-height: 1.75;
+        border-top: 1px solid #f3f4f6;
+        background-color: #ffffff;
+    }
+
+    .faq-page-wrapper .faq-no-results {
+        text-align: center;
+        color: #999999;
+        padding: 64px 16px;
+        font-size: 16px;
+        font-weight: 400;
+    }
+
+    /* 針對 FAQ 答案內文 Markdown 元素設定標準 CSS 樣式 */
+    .faq-page-wrapper .faq-markdown-content p {
+        margin: 0.5rem 0;
+        color: #374151;
+    }
+
+    .faq-page-wrapper .faq-markdown-content h3,
+    .faq-page-wrapper .faq-markdown-content h4 {
+        margin: 1rem 0 0.4rem;
+        color: #240704;
+        font-weight: 700;
+    }
+
+    .faq-page-wrapper .faq-markdown-content table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 1rem;
+        margin-bottom: 1rem;
+        border-radius: 0.5rem;
+        overflow: hidden;
+    }
+
+    .faq-page-wrapper .faq-markdown-content th,
+    .faq-page-wrapper .faq-markdown-content td {
+        border: 1px solid #e5e7eb;
+        padding: 0.75rem 1rem;
+        text-align: left;
+        color: #240704;
+    }
+
+    .faq-page-wrapper .faq-markdown-content th {
+        background-color: #f8fafc;
+        font-weight: 700;
+    }
+
+    .faq-page-wrapper .faq-markdown-content a {
+        color: #F03E46;
+        text-decoration: underline;
+        font-weight: 600;
+        word-break: break-all;
+    }
+
+    .faq-page-wrapper .faq-markdown-content a:hover {
+        color: #240704;
+    }
+
+    .faq-page-wrapper .faq-markdown-content img {
+        max-width: 100%;
+        height: auto;
+        border-radius: 0.75rem;
+        margin-top: 1rem;
+        margin-bottom: 1rem;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+
+    .faq-page-wrapper .faq-markdown-content ul {
+        list-style-type: disc;
+        padding-left: 1.5rem;
+        margin-top: 0.5rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .faq-page-wrapper .faq-markdown-content ol {
+        list-style-type: decimal;
+        padding-left: 1.5rem;
+        margin-top: 0.5rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .faq-page-wrapper .faq-markdown-content li + li {
+        margin-top: 0.35rem;
+    }
+
+    /* 手機版響應式樣式 */
+    @media (max-width: 768px) {
+        .faq-page-wrapper .faq-hero-section {
+            padding: 96px 16px 32px;
+        }
+        .faq-page-wrapper .faq-page-title {
+            font-size: 32px;
+        }
+        .faq-page-wrapper .faq-page-subtitle {
+            font-size: 15px;
+        }
+        .faq-page-wrapper .faq-main-container {
+            padding: 32px 16px;
+        }
+        .faq-page-wrapper .faq-category-buttons {
+            gap: 10px;
+        }
+        .faq-page-wrapper button.category-btn {
+            font-size: 15px;
+            padding: 9px 14px;
+        }
+        .faq-page-wrapper button.faq-toggle {
+            font-size: 17px;
+            padding: 16px 18px;
+        }
+        .faq-page-wrapper .faq-answer {
+            font-size: 15px;
+            padding: 10px 18px 20px;
+        }
+        .faq-page-wrapper .faq-markdown-content table {
+            display: block;
+            overflow-x: auto;
+        }
+    }
+</style>
+
+<div class="faq-page-wrapper">
+
+    <!-- 1. 置頂標題區 (#E8F2FC 淺藍背景) -->
+    <div class="faq-hero-section">
+        <div class="faq-hero-inner">
+            <h1 class="faq-page-title">{{ .Title }}</h1>
+            {{ if .Params.subtitle }}
+            <p class="faq-page-subtitle">{{ .Params.subtitle }}</p>
+            {{ end }}
+
+            <!-- 關鍵字搜尋框 -->
+            <div class="faq-search-box">
+                <input type="text"
+                       id="faq-search"
+                       class="faq-search-input"
+                       placeholder="輸入關鍵字搜尋問題或答案...">
+                <div class="faq-search-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;max-width:20px;max-height:20px;display:block;">
+                        <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 外層容器 -->
+    <div class="faq-main-container">
+
+        <!-- 2. 動態生成分類按鈕區塊 -->
+        <div class="faq-category-wrap">
+            <div id="category-buttons-container" class="faq-category-buttons">
+                <button type="button"
+                        data-category="all"
+                        class="category-btn is-active">
+                    全部問題
+                </button>
+            </div>
+        </div>
+
+        <!-- 隱藏的原始 Hugo .Content 渲染結果，供 JS 讀取解析 -->
+        <div id="faq-raw-content" class="is-hidden">
+            {{ .Content }}
+        </div>
+
+        <!-- 3. 解析後重構的 FAQ 手風琴列表 -->
+        <div id="faq-list-container" class="faq-list-container"></div>
+
+        <!-- 無結果提示 -->
+        <div id="no-results" class="faq-no-results is-hidden">
+            未找到符合關鍵字或分類的相關問題
+        </div>
+
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    var rawContainer = document.getElementById("faq-raw-content");
+    var listContainer = document.getElementById("faq-list-container");
+    var categoryButtonsContainer = document.getElementById("category-buttons-container");
+    var searchInput = document.getElementById("faq-search");
+    var noResults = document.getElementById("no-results");
+
+    if (!rawContainer || !listContainer || !categoryButtonsContainer || !searchInput || !noResults) return;
+
+    var currentCategory = "all";
+    var currentKeyword = "";
+    var categoriesSet = new Set();
+
+    // 1. 解析原始 DOM，將 # (H1) 轉為分類，## (H2) 轉為問題與答案區塊
+    var children = Array.from(rawContainer.children);
+    var activeCategory = "未分類";
+    var activeQuestionTitle = "";
+    var activeAnswerNodes = [];
+
+    function flushCurrentFAQ() {
+        if (!activeQuestionTitle) return;
+
+        var itemDiv = document.createElement("div");
+        itemDiv.className = "faq-item";
+        itemDiv.setAttribute("data-category", activeCategory);
+
+        // 建立問題按鈕（使用 textContent 避免特殊符號破版）
+        var toggleBtn = document.createElement("button");
+        toggleBtn.type = "button";
+        toggleBtn.className = "faq-toggle";
+        toggleBtn.setAttribute("aria-expanded", "false");
+
+        var leftSpan = document.createElement("span");
+        leftSpan.className = "faq-toggle-left";
+
+        var badgeSpan = document.createElement("span");
+        badgeSpan.className = "faq-category-badge";
+        badgeSpan.textContent = activeCategory;
+
+        var titleSpan = document.createElement("span");
+        titleSpan.textContent = activeQuestionTitle;
+
+        leftSpan.appendChild(badgeSpan);
+        leftSpan.appendChild(titleSpan);
+
+        var iconSpan = document.createElement("span");
+        iconSpan.className = "faq-icon";
+        iconSpan.textContent = "+";
+
+        toggleBtn.appendChild(leftSpan);
+        toggleBtn.appendChild(iconSpan);
+
+        // 建立答案容器
+        var answerDiv = document.createElement("div");
+        answerDiv.className = "faq-answer is-hidden faq-markdown-content";
+
+        var answerPlainText = "";
+        activeAnswerNodes.forEach(function (node) {
+            var clonedNode = node.cloneNode(true);
+
+            // 自動處理 PDF 與外部超連結（加上 target="_blank"）
+            var links = clonedNode.querySelectorAll ? clonedNode.querySelectorAll("a") : [];
+            links.forEach(function (a) {
+                var href = a.getAttribute("href") || "";
+                if (href.endsWith(".pdf") || href.startsWith("http")) {
+                    a.setAttribute("target", "_blank");
+                    a.setAttribute("rel", "noopener noreferrer");
+                }
+            });
+
+            answerDiv.appendChild(clonedNode);
+            answerPlainText += " " + (node.textContent || "");
+        });
+
+        itemDiv.setAttribute("data-search-text", (activeQuestionTitle + " " + answerPlainText).toLowerCase());
+
+        itemDiv.appendChild(toggleBtn);
+        itemDiv.appendChild(answerDiv);
+        listContainer.appendChild(itemDiv);
+
+        // 重置當前問題變數
+        activeQuestionTitle = "";
+        activeAnswerNodes = [];
+    }
+
+    children.forEach(function (node) {
+        var tagName = node.tagName ? node.tagName.toLowerCase() : "";
+
+        if (tagName === "h1") {
+            flushCurrentFAQ();
+            activeCategory = node.textContent.trim();
+            categoriesSet.add(activeCategory);
+        } else if (tagName === "h2") {
+            flushCurrentFAQ();
+            activeQuestionTitle = node.textContent.trim();
+        } else {
+            if (activeQuestionTitle) {
+                activeAnswerNodes.push(node);
+            }
+        }
+    });
+    flushCurrentFAQ();
+
+    // 2. 依據 Markdown 中出現的分類動態生成分類選單按鈕
+    categoriesSet.forEach(function (cat) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.setAttribute("data-category", cat);
+        btn.className = "category-btn";
+        btn.textContent = cat;
+        categoryButtonsContainer.appendChild(btn);
+    });
+
+    var categoryBtns = categoryButtonsContainer.querySelectorAll(".category-btn");
+    var faqItems = listContainer.querySelectorAll(".faq-item");
+
+    // 3. 核心過濾功能 (分類 + 關鍵字搜尋)
+    function filterFAQs() {
+        var visibleCount = 0;
+        var kw = currentKeyword.toLowerCase();
+
+        faqItems.forEach(function (item) {
+            var itemCategory = item.getAttribute("data-category") || "";
+            var itemSearchText = item.getAttribute("data-search-text") || "";
+
+            var matchesCategory = (currentCategory === "all") || (itemCategory === currentCategory);
+            var matchesKeyword = !kw || itemSearchText.includes(kw);
+
+            if (matchesCategory && matchesKeyword) {
+                item.classList.remove("is-hidden");
+                visibleCount++;
+            } else {
+                item.classList.add("is-hidden");
+            }
+        });
+
+        if (visibleCount === 0) {
+            noResults.classList.remove("is-hidden");
+        } else {
+            noResults.classList.add("is-hidden");
+        }
+    }
+
+    // 關鍵字搜尋事件
+    searchInput.addEventListener("input", function (e) {
+        currentKeyword = e.target.value.trim();
+        filterFAQs();
+    });
+
+    // 分類按鈕點擊事件
+    categoryBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            currentCategory = this.getAttribute("data-category");
+
+            categoryBtns.forEach(function (b) {
+                if (b === btn) {
+                    b.classList.add("is-active");
+                } else {
+                    b.classList.remove("is-active");
+                }
+            });
+
+            filterFAQs();
+        });
+    });
+
+    // 4. 折疊手風琴點擊開關
+    document.addEventListener("click", function (e) {
+        var toggleBtn = e.target.closest(".faq-toggle");
+        if (!toggleBtn) return;
+
+        var item = toggleBtn.closest(".faq-item");
+        var answer = item.querySelector(".faq-answer");
+        var icon = item.querySelector(".faq-icon");
+
+        var isOpen = !answer.classList.contains("is-hidden");
+
+        if (isOpen) {
+            answer.classList.add("is-hidden");
+            toggleBtn.setAttribute("aria-expanded", "false");
+            icon.textContent = "+";
+        } else {
+            answer.classList.remove("is-hidden");
+            toggleBtn.setAttribute("aria-expanded", "true");
+            icon.textContent = "−";
+        }
+    });
+});
+</script>
+{{ end }}

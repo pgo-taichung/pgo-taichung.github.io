@@ -1,0 +1,822 @@
+{{ define "main" }}
+
+{{/* 支援從頁面 Front Matter 的 .Params.series 讀取；若無則 fallback 至 hugo.Data.promotions.series */}}
+{{ $seriesList := .Params.series }}
+{{ if not $seriesList }}
+  {{ with hugo.Data.promotions }}
+    {{ $seriesList = .series }}
+  {{ end }}
+{{ end }}
+
+{{/* 計算啟用中的主系列數量 */}}
+{{ $enabledSeriesCount := 0 }}
+{{ range $seriesList }}
+  {{ if ne .enable false }}
+    {{ $enabledSeriesCount = add $enabledSeriesCount 1 }}
+  {{ end }}
+{{ end }}
+
+<div class="promo-page-wrapper">
+
+    <!-- ========================================== -->
+    <!-- 1. 廣宣圖 Banner (支援多圖輪播 + 每 3 秒切換 + 左右箭頭) -->
+    <!-- ========================================== -->
+    <section id="hero-banner-carousel" class="promo-banner-section">
+        {{ $banners := .Params.banners }}
+        {{ if $banners }}
+            <div class="banner-slides-track">
+                {{ range $bIndex, $banner := $banners }}
+                    {{ if ne .enable false }}
+                        {{ $bImgMobile := $.Resources.GetMatch (default "banner_mobile.webp" $banner.image_mobile) }}
+                        {{ $bImgDesktop := $.Resources.GetMatch (default "banner_desktop.webp" $banner.image_desktop) }}
+                        <div class="banner-slide {{ if eq $bIndex 0 }}is-active{{ end }}" data-banner-index="{{ $bIndex }}">
+                            {{ if or $bImgMobile $bImgDesktop }}
+                                {{ if $banner.link }}<a href="{{ $banner.link | relURL }}" class="banner-link">{{ end }}
+                                <picture class="banner-picture">
+                                    {{ if $bImgDesktop }}
+                                        <source media="(min-width: 768px)" srcset="{{ $bImgDesktop.RelPermalink }}">
+                                    {{ end }}
+                                    {{ if $bImgMobile }}
+                                        <img src="{{ $bImgMobile.RelPermalink }}" alt="{{ $banner.alt | default $.Title }}" class="banner-img">
+                                    {{ else if $bImgDesktop }}
+                                        <img src="{{ $bImgDesktop.RelPermalink }}" alt="{{ $banner.alt | default $.Title }}" class="banner-img">
+                                    {{ end }}
+                                </picture>
+                                {{ if $banner.link }}</a>{{ end }}
+                            {{ else }}
+                                <div class="banner-fallback">
+                                    <span class="banner-fallback-tag">PGO 主打專案</span>
+                                    <h1 class="banner-fallback-title">{{ $banner.alt | default $.Title }}</h1>
+                                </div>
+                            {{ end }}
+                        </div>
+                    {{ end }}
+                {{ end }}
+            </div>
+
+            <button type="button" class="carousel-arrow prev banner-prev is-hidden" aria-label="上一張 Banner">❮</button>
+            <button type="button" class="carousel-arrow next banner-next is-hidden" aria-label="下一張 Banner">❯</button>
+        {{ else }}
+            <div class="banner-slides-track">
+                {{ $imgMobile := .Resources.GetMatch (default "banner_mobile.webp" .Params.hero_image_mobile) }}
+                {{ $imgDesktop := .Resources.GetMatch (default "banner_desktop.webp" .Params.hero_image_desktop) }}
+                <div class="banner-slide is-active">
+                    {{ if or $imgMobile $imgDesktop }}
+                        <picture class="banner-picture">
+                            {{ if $imgDesktop }}
+                                <source media="(min-width: 768px)" srcset="{{ $imgDesktop.RelPermalink }}">
+                            {{ end }}
+                            {{ if $imgMobile }}
+                                <img src="{{ $imgMobile.RelPermalink }}" alt="{{ $.Title }}" class="banner-img">
+                            {{ else if $imgDesktop }}
+                                <img src="{{ $imgDesktop.RelPermalink }}" alt="{{ $.Title }}" class="banner-img">
+                            {{ end }}
+                        </picture>
+                    {{ else }}
+                        <div class="banner-fallback">
+                            <span class="banner-fallback-tag">PGO 主打專案</span>
+                            <h1 class="banner-fallback-title">{{ .Title }}</h1>
+                        </div>
+                    {{ end }}
+                </div>
+            </div>
+        {{ end }}
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 2. 主打優惠導覽列 (背景色 #240704，字色白色) -->
+    <!-- ========================================== -->
+    {{ if gt $enabledSeriesCount 1 }}
+    <nav id="promo-nav" class="promo-nav-bar">
+        <div class="promo-nav-inner">
+            {{ range $sIndex, $series := $seriesList }}
+                {{ if ne $series.enable false }}
+                <a href="#series-{{ $series.id | default $sIndex }}"
+                   class="promo-tab-btn"
+                   data-target="series-{{ $series.id | default $sIndex }}">
+                    {{ $series.name }}
+                </a>
+                {{ end }}
+            {{ end }}
+        </div>
+    </nav>
+    {{ end }}
+
+    <!-- ========================================== -->
+    <!-- 3. 主系列與車款優惠內容區塊 (背景色 #FAF5F5) -->
+    <!-- ========================================== -->
+    <div class="promo-series-container">
+        {{ range $sIndex, $series := $seriesList }}
+            {{ if ne $series.enable false }}
+            {{ $seriesAnchorId := printf "series-%v" ($series.id | default $sIndex) }}
+            <section id="{{ $seriesAnchorId }}" class="promo-series-section">
+
+                <!-- 系列名稱元件：#f03e46 斜方型，字色白色 -->
+                <div class="series-header-row">
+                    <span class="series-skew-badge">
+                        <span class="series-skew-label">{{ $series.name }}</span>
+                    </span>
+                </div>
+
+                <!-- 系列底下各車款優惠 -->
+                <div class="promo-models-list">
+                    {{ range $mIndex, $model := $series.models }}
+                        {{ if ne $model.enable false }}
+                        {{ $colors := $model.colors }}
+                        {{ $introUrl := $model.intro_url | default (printf "models/%s/" ($model.slug | default ($model.id | default ""))) }}
+                        {{ $lineUrl := $model.line_url | default "https://lin.ee/vMcF4U9" }}
+                        <article class="model-promo-card">
+
+                            <!-- 左邊：車色圖片 + 下方圓頭粗線指示器 + 按住滑動切換 -->
+                            <div class="model-card-left">
+                                <div class="color-slider-viewport">
+                                    {{ if $colors }}
+                                        {{ range $cIndex, $color := $colors }}
+                                            {{ $cImg := $.Resources.GetMatch $color.image }}
+                                            <div class="color-slide {{ if eq $cIndex 0 }}is-active{{ end }}" data-color-index="{{ $cIndex }}">
+                                                {{ if $cImg }}
+                                                    <img src="{{ $cImg.RelPermalink }}" alt="{{ $model.name }} - {{ $color.name | default $color.image }}" class="color-slide-img" draggable="false">
+                                                {{ else if $color.image }}
+                                                    <img src="{{ $color.image | relURL }}" alt="{{ $model.name }} - {{ $color.name | default $color.image }}" class="color-slide-img" draggable="false">
+                                                {{ else }}
+                                                    <div class="color-slide-placeholder">【車色圖：{{ $color.name }}】</div>
+                                                {{ end }}
+                                            </div>
+                                        {{ end }}
+                                    {{ else }}
+                                        {{ $mImg := $.Resources.GetMatch (default "cover.webp" $model.cover_image) }}
+                                        <div class="color-slide is-active" data-color-index="0">
+                                            {{ if $mImg }}
+                                                <img src="{{ $mImg.RelPermalink }}" alt="{{ $model.name }}" class="color-slide-img" draggable="false">
+                                            {{ else }}
+                                                <div class="color-slide-placeholder">【車款圖：{{ $model.cover_image | default "cover.webp" }}】</div>
+                                            {{ end }}
+                                        </div>
+                                    {{ end }}
+                                </div>
+
+                                <!-- 下方圓頭粗線指示器 -->
+                                {{ if gt (len $colors) 1 }}
+                                <div class="color-indicators" role="tablist" aria-label="{{ $model.name }} 車色切換">
+                                    {{ range $cIndex, $color := $colors }}
+                                        <button type="button"
+                                                class="color-indicator-bar {{ if eq $cIndex 0 }}is-active{{ end }}"
+                                                data-target-color="{{ $cIndex }}"
+                                                aria-label="{{ $color.name | default (printf "車色 %d" (add $cIndex 1)) }}">
+                                        </button>
+                                    {{ end }}
+                                </div>
+                                {{ end }}
+                            </div>
+
+                            <!-- 右邊：放大車款名稱 + MD 控制之優惠內容 + 雙按鈕 -->
+                            <div class="model-card-right">
+                                <div class="model-text-align-group">
+                                    <h3 class="model-card-title">{{ $model.name }}</h3>
+
+                                    <div class="model-promo-content">
+                                        {{ with $model.promo_markdown }}
+                                            {{ . | markdownify }}
+                                        {{ else with $model.promo_html }}
+                                            {{ . | safeHTML }}
+                                        {{ else with $model.description }}
+                                            <p>{{ . | markdownify }}</p>
+                                        {{ end }}
+                                    </div>
+
+                                    <div class="model-action-btns desktop-action-btns">
+                                        <a href="{{ $introUrl | relURL }}" class="model-btn-intro">車款介紹</a>
+                                        <a href="{{ $lineUrl }}" target="_blank" rel="noopener noreferrer" class="model-btn-line">加賴獲得價格</a>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 手機版專用：放於車色圖下方且往下拉開 -->
+                            <div class="model-action-btns mobile-action-btns">
+                                <a href="{{ $introUrl | relURL }}" class="model-btn-intro">車款介紹</a>
+                                <a href="{{ $lineUrl }}" target="_blank" rel="noopener noreferrer" class="model-btn-line">加賴獲得價格</a>
+                            </div>
+
+                        </article>
+                        {{ end }}
+                    {{ end }}
+                </div>
+
+            </section>
+            {{ end }}
+        {{ end }}
+    </div>
+
+</div>
+
+<style>
+    /* 整體外層 */
+    .promo-page-wrapper {
+        width: 100%;
+        background-color: #FAF5F5;
+        color: #240704;
+        min-height: 100vh;
+        box-sizing: border-box;
+    }
+
+    /* 1. Banner 輪播區（扣除 80px 主導覽列與系列導覽列高度，讓系列導覽列出現於裝置最下方） */
+    .promo-banner-section {
+        position: relative;
+        width: 100%;
+        height: calc(100vh - 110px); /*系列導覽列距離底部還有空隙：把 132px 調大（例如 140px、148px）*/
+        height: calc(100dvh - 110px);
+        background-color: #240704;
+        overflow: hidden;
+    }
+    .banner-slides-track {
+        position: relative;
+        width: 100%;
+        height: 100%;
+    }
+    .banner-slide {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.5s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .banner-slide.is-active {
+        opacity: 1;
+        pointer-events: auto;
+    }
+    .banner-link,
+    .banner-picture {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+    .banner-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    .banner-fallback {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background-color: #240704;
+        color: #ffffff;
+        text-align: center;
+        padding: 24px;
+    }
+    .banner-fallback-tag {
+        font-size: 13px;
+        background-color: rgba(255, 255, 255, 0.2);
+        padding: 4px 12px;
+        border-radius: 999px;
+        margin-bottom: 12px;
+    }
+    .banner-fallback-title {
+        font-size: 36px;
+        font-weight: 900;
+        margin: 0;
+    }
+
+    /* Banner 左右箭頭 */
+    .carousel-arrow {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 10;
+        background-color: rgba(36, 7, 4, 0.55);
+        color: #e9e6e5;
+        border: 1px solid rgba(233, 230, 229, 0.35);
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        font-size: 20px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background-color 0.2s ease, transform 0.2s ease;
+    }
+    .carousel-arrow:hover {
+        background-color: #F03E46;
+        border-color: #F03E46;
+    }
+    .carousel-arrow.prev {
+        left: 24px;
+    }
+    .carousel-arrow.next {
+        right: 24px;
+    }
+    .carousel-arrow.is-hidden {
+        display: none;
+    }
+
+    /* 2. 主打優惠導覽列 (#240704 底、白字，主導覽列高度 80px，直接吸附在底部無間距) */
+    .promo-nav-bar {
+        position: sticky;
+        top: 80px;
+        z-index: 40;
+        width: 100%;
+        background-color: #240704;
+        color: #ffffff;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+    }
+    .promo-nav-inner {
+        max-width: 1200px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding: 0 12px;
+    }
+    .promo-nav-inner::-webkit-scrollbar {
+        display: none;
+    }
+    .promo-tab-btn {
+        position: relative;
+        text-align: center;
+        padding: 13px 26px;
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        color: #ffffff;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: background-color 0.2s ease;
+    }
+    .promo-tab-btn:hover {
+        background-color: rgba(255, 255, 255, 0.12);
+    }
+    .promo-tab-btn.active {
+        background-color: #F03E46;
+        color: #ffffff;
+    }
+
+    /* 3. 系列與車款優惠區塊 (#FAF5F5) */
+    .promo-series-container {
+        width: 100%;
+        background-color: #FAF5F5;
+        padding: 64px 20px 140px;
+        box-sizing: border-box;
+    }
+    .promo-series-section {
+        max-width: 1120px;
+        margin: 0 auto 140px;
+        padding-bottom: 64px;
+        scroll-margin-top: 165px;
+    }
+    .promo-series-section:last-child {
+        margin-bottom: 0;
+        padding-bottom: 0;
+    }
+
+    /* 系列名稱 #f03e46 斜方型（置中，字體約 16px） */
+    .series-header-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 36px;
+    }
+    .series-skew-badge {
+        display: inline-block;
+        background-color: #f03e46;
+        color: #ffffff;
+        font-size: 16px;
+        font-weight: 700;
+        padding: 5px 20px;
+        letter-spacing: 0.05em;
+        transform: skewX(-16deg);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+    .series-skew-label {
+        display: inline-block;
+        transform: skewX(16deg);
+    }
+
+    /* 車款列表（無方框，車款間距放大讓單一車款佔滿畫面） */
+    .promo-models-list {
+        display: flex;
+        flex-direction: column;
+        gap: 156px;
+    }
+    .model-promo-card {
+        display: flex;
+        flex-wrap: wrap;
+        flex-direction: row;
+        align-items: stretch;
+        min-height: 540px;
+        gap: 24px;
+        padding: 36px 0;
+        box-sizing: border-box;
+    }
+
+    /* 左邊車色輪播（下移使其比車款名稱位置更低，且車色圖再放大） */
+    .model-card-left {
+        width: 45%;
+        flex-shrink: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 18px; /*「車色圖」與「指示器」的間距*/
+        margin-top: 84px; 
+    }
+    .color-slider-viewport {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        border-radius: 12px;
+        overflow: visible;
+        background-color: transparent;
+        cursor: grab;
+        user-select: none;
+        touch-action: pan-y;
+    }
+    .color-slider-viewport:active {
+        cursor: grabbing;
+    }
+    .color-slide {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease;
+    }
+    .color-slide.is-active {
+        opacity: 1;
+        pointer-events: auto;
+    }
+    .color-slide-img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        transform: scale(1.14);
+        pointer-events: none;
+        display: block;
+    }
+    .color-slide-placeholder {
+        font-size: 13px;
+        color: #888888;
+    }
+
+    /* 圓頭粗線指示器 */
+    .color-indicators {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 12px; 
+    }
+    .color-indicator-bar {
+        height: 8px;
+        width: 14px;
+        border-radius: 999px;
+        border: none;
+        padding: 0;
+        background-color: rgba(36, 7, 4, 0.22);
+        cursor: pointer;
+        transition: width 0.25s ease, background-color 0.25s ease;
+    }
+    .color-indicator-bar:hover {
+        background-color: rgba(36, 7, 4, 0.5);
+    }
+    .color-indicator-bar.is-active {
+        width: 30px;
+        background-color: #240704;
+    }
+
+    /* 右邊文字與優惠內容（放大、兩物件置中，並在優惠內容寬度內左右對齊） */
+    .model-card-right {
+        width: calc(55% - 24px);
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        align-items: center;
+        min-height: calc(84px + 380px);
+    }
+    .model-text-align-group {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        max-width: 100%;
+        width: fit-content;
+    }
+    .model-card-title {
+        width: 100%;
+        font-size: 60px;
+        font-weight: 900;
+        color: #240704;
+        margin: 0 0 24px 0;
+        line-height: 1.15;
+        text-align: left;
+        letter-spacing: 0.02em;
+    }
+    .model-promo-content {
+        width: fit-content;
+        max-width: 100%;
+        text-align: left;
+    }
+    .model-promo-content,
+    .model-promo-content p,
+    .model-promo-content li {
+        font-size: 22px;
+        color: #240704;
+        line-height: 1.65; /*「優惠文字（清單／段落）」內部的行距與項目間距*/
+    }
+    .model-promo-content ul {
+        list-style-type: disc;
+        padding-left: 32px;
+        margin: 6px 0;
+    }
+    .model-promo-content li + li {
+        margin-top: 10px; /*控制兩個項目符號（*）之間的垂直距離（目前 10px）。*/
+    }
+
+    /* 雙按鈕樣式（尺寸與字體再放大 2%，且往上移） */
+    .model-action-btns {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 20px; /*控制兩顆按鈕彼此之間的間距*/
+    }
+    .desktop-action-btns { /*按鈕列距離上方「優惠內容」的最基本保留間距*/
+        margin-top: 32px;  /* 貼齊右欄底部 */
+        padding-top: 8px; /* 與上方優惠內容的最小緩衝間距 */
+    }
+    .mobile-action-btns {
+        display: none;
+    }
+    .model-btn-intro,
+    .model-btn-line {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 18px; /*調高／調矮： 改第一個數字；調寬／調窄： 改第二個數字*/
+        border-radius: 8px;
+        font-size: 18px;
+        font-weight: 500;
+        letter-spacing: 0.08em; /* ← 在這裡調整字間距 */
+        text-decoration: none;
+        color: #ffffff;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .model-btn-intro {
+        background-color: #240704;
+    }
+    .model-btn-line {
+        background-color: #0cbe57;
+    }
+    .model-btn-intro:hover,
+    .model-btn-line:hover {
+        opacity: 0.9;
+        transform: translateY(-1px);
+    }
+
+    /* MD 專用固定樣式：hl（27px）與 ho（22px），同時相容 .hl-accent / .ho-accent */
+    .hl,
+    .hl-accent,
+    .model-promo-content .hl,
+    .model-promo-content .hl-accent,
+    .model-promo-content p .hl,
+    .model-promo-content p .hl-accent,
+    .model-promo-content li .hl,
+    .model-promo-content li .hl-accent {
+        color: #F03E46;
+        font-weight: 800;
+        font-size: 30px;
+    }
+
+    .ho,
+    .ho-accent,
+    .model-promo-content .ho,
+    .model-promo-content .ho-accent,
+    .model-promo-content p .ho,
+    .model-promo-content p .ho-accent,
+    .model-promo-content li .ho,
+    .model-promo-content li .ho-accent {
+        color: #F03E46;
+        font-weight: 800;
+        font-size: 22px;
+    }
+
+    /* 手機版響應式 */
+    @media (max-width: 1024px) {
+    .promo-nav-bar {
+        top: 60px;
+    }
+}
+    @media (max-width: 768px) {
+        .promo-banner-section {
+            height: calc(100vh - 108px); /*系列導覽列距離底部還有空隙：把 132px 調大（例如 140px、148px）。*/
+            height: calc(100dvh - 108px);
+        }
+        .promo-nav-bar {
+            top: 60px; 
+        }
+        .promo-tab-btn {
+            font-size: 15px;
+            padding: 12px 16px;
+        }
+        .promo-series-container {
+            padding: 36px 14px 80px;
+        }
+        .promo-series-section {
+            scroll-margin-top: 148px;
+        }
+        .series-header-row {
+            margin-bottom: 52px;
+        }
+        .promo-models-list {
+            gap: 110px;
+        }
+        .model-promo-card {
+            flex-direction: column;
+            align-items: center;
+            min-height: 0;
+            gap: 50px; /*控制右邊文字區塊（.model-card-right）與左邊車色圖（.model-card-left）之間的間距（目前 14px）。*/
+            padding: 8px 0;
+        }
+        .model-card-right {
+            order: 1;
+            width: 100%;
+            min-height: 0;
+            gap: 50px; /*控制右邊區塊內各子項目的垂直間距（目前 16px）。*/
+        }
+        .model-text-align-group {
+            align-items: center;
+            width: 100%;
+        }
+        .model-card-left {
+            order: 2;
+            width: 100%;
+            margin-top: 0;
+        }
+        .color-slide-img {
+            transform: scale(1.1);
+        }
+        .desktop-action-btns {
+            display: none;
+        }
+        .mobile-action-btns {
+            order: 3;
+            display: flex;
+            width: 100%;
+            margin-top: 48px; /*控制按鈕列距離上方車色圖的距離*/
+            gap: 12px; /*控制兩顆按鈕彼此之間的間距*/
+        }
+        .model-card-title {
+            font-size: 50px;
+            text-align: center;
+            margin-bottom: 16px; /*車款名稱」與下方「優惠文字」的間距，想拉開或貼近就改這個值。*/
+        }
+        .series-skew-badge {
+            font-size: 16px;
+            padding: 5px 18px;
+        }
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        /* 1. Banner 輪播（每 3 秒切換；僅 1 張時固定顯示並隱藏箭頭） */
+        var bannerSection = document.getElementById('hero-banner-carousel');
+        if (bannerSection) {
+            var bannerSlides = bannerSection.querySelectorAll('.banner-slide');
+            var bannerPrev = bannerSection.querySelector('.banner-prev');
+            var bannerNext = bannerSection.querySelector('.banner-next');
+
+            if (bannerSlides.length > 1) {
+                if (bannerPrev) bannerPrev.classList.remove('is-hidden');
+                if (bannerNext) bannerNext.classList.remove('is-hidden');
+
+                var bannerIndex = 0;
+                var bannerTimer = null;
+
+                function showBanner(idx) {
+                    bannerIndex = (idx + bannerSlides.length) % bannerSlides.length;
+                    bannerSlides.forEach(function(slide, i) {
+                        slide.classList.toggle('is-active', i === bannerIndex);
+                    });
+                }
+
+                function startBannerTimer() {
+                    stopBannerTimer();
+                    bannerTimer = window.setInterval(function() {
+                        showBanner(bannerIndex + 1);
+                    }, 3000);
+                }
+
+                function stopBannerTimer() {
+                    if (bannerTimer !== null) {
+                        window.clearInterval(bannerTimer);
+                        bannerTimer = null;
+                    }
+                }
+
+                if (bannerPrev) {
+                    bannerPrev.addEventListener('click', function() {
+                        showBanner(bannerIndex - 1);
+                        startBannerTimer();
+                    });
+                }
+                if (bannerNext) {
+                    bannerNext.addEventListener('click', function() {
+                        showBanner(bannerIndex + 1);
+                        startBannerTimer();
+                    });
+                }
+
+                bannerSection.addEventListener('mouseenter', stopBannerTimer);
+                bannerSection.addEventListener('mouseleave', startBannerTimer);
+                startBannerTimer();
+            }
+        }
+
+        /* 2. 車款車色切換：下方圓頭粗線指示器 + 按住照片左右滑動 */
+        var modelCards = document.querySelectorAll('.model-promo-card');
+        modelCards.forEach(function(card) {
+            var slides = card.querySelectorAll('.color-slide');
+            var indicators = card.querySelectorAll('.color-indicator-bar');
+            var viewport = card.querySelector('.color-slider-viewport');
+            if (slides.length <= 1) return;
+
+            var currentColorIdx = 0;
+
+            function setColorSlide(targetIdx) {
+                currentColorIdx = (targetIdx + slides.length) % slides.length;
+                slides.forEach(function(slide, i) {
+                    slide.classList.toggle('is-active', i === currentColorIdx);
+                });
+                indicators.forEach(function(bar, i) {
+                    bar.classList.toggle('is-active', i === currentColorIdx);
+                });
+            }
+
+            indicators.forEach(function(bar) {
+                bar.addEventListener('click', function() {
+                    var idx = parseInt(bar.getAttribute('data-target-color'), 10);
+                    if (!isNaN(idx)) {
+                        setColorSlide(idx);
+                    }
+                });
+            });
+
+            if (viewport) {
+                var startX = 0;
+                var isDragging = false;
+                var swipeThreshold = 40;
+
+                viewport.addEventListener('pointerdown', function(e) {
+                    isDragging = true;
+                    startX = e.clientX;
+                });
+
+                viewport.addEventListener('pointerup', function(e) {
+                    if (!isDragging) return;
+                    isDragging = false;
+                    var deltaX = e.clientX - startX;
+                    if (Math.abs(deltaX) >= swipeThreshold) {
+                        if (deltaX < 0) {
+                            setColorSlide(currentColorIdx + 1);
+                        } else {
+                            setColorSlide(currentColorIdx - 1);
+                        }
+                    }
+                });
+
+                viewport.addEventListener('pointercancel', function() {
+                    isDragging = false;
+                });
+            }
+        });
+
+        /* 3. 主打優惠導覽列 active 狀態 */
+        var tabs = document.querySelectorAll('.promo-tab-btn');
+        if (tabs.length > 0) {
+            tabs[0].classList.add('active');
+            tabs.forEach(function(tab) {
+                tab.addEventListener('click', function() {
+                    tabs.forEach(function(t) { t.classList.remove('active'); });
+                    this.classList.add('active');
+                });
+            });
+        }
+    });
+</script>
+
+{{ end }}

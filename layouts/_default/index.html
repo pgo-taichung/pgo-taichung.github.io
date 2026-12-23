@@ -1,0 +1,451 @@
+{{ define "main" }}
+{{ $homeData := site.Home }}
+{{ $homePage := site.GetPage "/home" }}
+
+<!-- ========================================== -->
+<!-- 區塊 1：首頁主視覺 (Hero Banner) -->
+<!-- ========================================== -->
+<section id="hero-banner" class="hero-section">
+  {{ if $homeData }}
+    {{ $pcImgName := $homeData.Params.promo_image_desktop | default "promo_banner_pc.webp" }}
+    {{ $mbImgName := $homeData.Params.promo_image_mobile | default "promo_banner_mb.webp" }}
+
+    {{ $pcUrl := (printf "/images/%s" $pcImgName) | relURL }}
+    {{ $mbUrl := (printf "/images/%s" $mbImgName) | relURL }}
+    {{ $promoLink := $homeData.Params.promo_link | default "/promotions/" }}
+
+    <div class="hero-banner-inner">
+      <a href="{{ $promoLink | relURL }}" class="hero-banner-link">
+        <picture class="hero-picture">
+          <source media="(min-width: 768px)" srcset="{{ $pcUrl }}">
+          <img src="{{ $mbUrl }}" alt="PGO 主打優惠" class="banner-img">
+        </picture>
+      </a>
+    </div>
+  {{ end }}
+</section>
+
+<!-- ========================================== -->
+<!-- 區塊 2：品牌介紹文字區塊（照原本設計，隨頁面自然滾動） -->
+<!-- ========================================== -->
+<section id="brand-intro" class="brand-intro-section">
+  <div class="brand-text-line brand-line-1">
+    連續<span class="highlight">二十二年</span>榮獲經濟部<span class="highlight">臺灣精品獎</span>榮耀
+  </div>
+  <div class="brand-text-line brand-line-2">
+    <span class="highlight">PGO</span>是您最聰明的首選
+  </div>
+</section>
+
+<!-- ========================================== -->
+<!-- 區塊 3：品牌介紹影片區塊（位於文字下方，完整呈現後黏住，由車款介紹區塊覆蓋） -->
+<!-- ========================================== -->
+<section id="brand-video" class="video-section">
+  {{ $videoId := "" }}
+  {{ if and $homeData $homeData.Params.youtube_video_id }}
+    {{ $videoId = $homeData.Params.youtube_video_id }}
+  {{ else if and $homePage $homePage.Params.youtube_video_id }}
+    {{ $videoId = $homePage.Params.youtube_video_id }}
+  {{ end }}
+
+  {{ if $videoId }}
+  <div class="video-container">
+    <iframe src="https://www.youtube.com/embed/{{ $videoId }}" title="PGO 品牌介紹影片" frameborder="0" allowfullscreen></iframe>
+  </div>
+  {{ end }}
+</section>
+
+<!-- ========================================== -->
+<!-- 區塊 4：車款介紹區塊（依 index.md 清單直接垂直展開，往上覆蓋影片區塊） -->
+<!-- ========================================== -->
+<section id="models-showcase" class="models-section">
+  <div class="section-title-wrapper">
+    <h2 class="section-title">車款介紹</h2>
+    <div class="title-underline"></div>
+  </div>
+
+  <div class="models-full-content">
+    <div class="models-container">
+      {{ $models := slice }}
+      {{ if .Params.featured_models }}
+        {{ $models = .Params.featured_models }}
+      {{ else if and $homePage $homePage.Params.featured_models }}
+        {{ $models = $homePage.Params.featured_models }}
+      {{ else if and $homeData $homeData.Params.featured_models }}
+        {{ $models = $homeData.Params.featured_models }}
+      {{ end }}
+
+      {{ if $models }}
+        {{ range $idx, $model := $models }}
+          {{ $panelKey := $model.id | default (printf "idx-%d" $idx) }}
+          {{ $imgTargetId := printf "expanded-img-%s" $panelKey }}
+          <div id="model-item-{{ $panelKey }}" class="model-content-box model-list-item">
+            <h3 class="model-name">{{ $model.name }}</h3>
+            <p class="model-desc">{{ $model.description }}</p>
+
+            <div class="gallery-wrapper">
+              <div class="thumbnails">
+                {{ range $tIdx, $thumbPath := $model.thumbnails }}
+                  {{ $imgSrc := (printf "/images/%s" $thumbPath) | relURL }}
+                  <div class="thumb-box">
+                    <img src="{{ $imgSrc }}"
+                         alt="{{ $model.name }} 縮圖 {{ add $tIdx 1 }}"
+                         class="thumb-item {{ if eq $tIdx 0 }}active{{ end }}"
+                         data-main-target="{{ $imgTargetId }}"
+                         onclick="switchModelImage(this)">
+                  </div>
+                {{ end }}
+              </div>
+
+              <div class="main-preview">
+                {{ $mainSrc := (printf "/images/%s" $model.main_image) | relURL }}
+                <img id="{{ $imgTargetId }}" src="{{ $mainSrc }}" alt="{{ $model.name }} 主圖">
+              </div>
+            </div>
+
+            <div class="btn-wrapper">
+              <a href="{{ $model.link | relURL }}" class="btn-more">了解更多</a>
+            </div>
+          </div>
+        {{ end }}
+      {{ else }}
+        <p class="model-desc">尚未設定車款清單（featured_models）。</p>
+      {{ end }}
+    </div>
+  </div>
+</section>
+
+<script>
+  function switchModelImage(thumbEl) {
+    const mainId = thumbEl.getAttribute("data-main-target");
+    const mainImg = mainId ? document.getElementById(mainId) : null;
+    if (!mainImg) return;
+
+    mainImg.src = thumbEl.src;
+    mainImg.alt = thumbEl.alt;
+
+    const galleryEl = thumbEl.closest(".gallery-wrapper");
+    if (galleryEl) {
+      galleryEl.querySelectorAll(".thumb-item").forEach(function (item) {
+        item.classList.remove("active");
+      });
+    }
+    thumbEl.classList.add("active");
+  }
+</script>
+
+<!-- ========================================== -->
+<!-- 區塊 5：聯絡我們 / 直接讀取 contact.html 局部模板 -->
+<!-- ========================================== -->
+{{ partial "contact.html" . }}
+
+<style>
+  .hero-section {
+    width: 100%;
+    height: calc(100vh - 80px);
+    height: calc(100dvh - 80px);
+    background-color: var(--bg-primary);
+    overflow: hidden;
+    position: relative;
+  }
+  .hero-banner-inner, .hero-banner-link, .hero-picture {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .banner-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center center;
+    display: block;
+  }
+
+  /* 品牌介紹文字區塊：照原本設計，不黏住，隨頁面自然往上滾動 */
+  .brand-intro-section {
+    position: relative;
+    z-index: 2;
+    min-height: calc(100vh - 80px);
+    min-height: calc(100dvh - 80px);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+    text-align: center;
+    background-color: var(--bg-primary);
+    padding-top: 35vh;
+    padding-bottom: 10vh;
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  /* 品牌介紹影片區塊：完整呈現並留出上下空白後黏住，等待車款介紹區塊覆蓋 */
+  .video-section {
+    position: sticky;
+    top: 80px;
+    z-index: 2;
+    min-height: calc(100vh - 80px);
+    min-height: calc(100dvh - 80px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background-color: var(--bg-primary);
+    padding: 40px 20px;
+  }
+  .video-container {
+    position: relative;
+    width: 80vw;
+    max-width: 80vw;
+    padding-bottom: 45%;
+    height: 0;
+    overflow: hidden;
+  }
+  .video-container iframe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* 車款介紹區塊：向上蓋住黏住的品牌影片區塊，並徹底移除上方陰影 */
+  .models-section {
+    position: relative;
+    z-index: 3;
+    background-color: var(--bg-primary);
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: none;
+  }
+
+  .section-title-wrapper {
+    text-align: center;
+    padding: 50px 20px 30px 20px;
+    background-color: var(--bg-primary);
+  }
+  .section-title {
+    font-size: 32px;
+    font-weight: bold;
+    color: var(--text-main);
+    letter-spacing: 2px;
+  }
+  .title-underline {
+    width: 36px;
+    height: 4px;
+    background-color: var(--accent-color);
+    margin: 8px auto 0 auto;
+    border-radius: 2px;
+  }
+
+  .models-full-content {
+    background-color: var(--bg-secondary);
+    width: 100%;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 50px 20px;
+  }
+
+  .models-container {
+    max-width: 1100px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .model-list-item + .model-list-item {
+    margin-top: 70px;
+    padding-top: 60px;
+    border-top: 1px solid rgba(0, 0, 0, 0.12);
+  }
+
+  .model-content-box {
+    background-color: transparent;
+    color: var(--text-dark);
+    padding: 0;
+    text-align: center;
+  }
+  .model-name {
+    font-size: 30px;
+    font-weight: 800;
+    color: var(--text-dark);
+    margin-bottom: 6px;
+  }
+  .model-desc {
+    font-size: 16px;
+    color: #333333;
+    margin-bottom: 25px;
+  }
+
+  /* 優先讓大圖水平置中，小圖相對於置中大圖靠左、靠上對齊 */
+  .gallery-wrapper {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    margin-bottom: 25px;
+  }
+  .thumbnails {
+    position: absolute;
+    top: 0;
+    right: calc(50% + 260px + 30px);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .thumb-box {
+    width: 80px;
+    height: 80px;
+    background-color: #ffffff;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  }
+  .thumb-item {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: all 0.2s ease;
+    display: block;
+  }
+  .thumb-item.active, .thumb-item:hover {
+    border-color: var(--accent-color);
+  }
+
+  .main-preview {
+    width: 520px;
+    height: 520px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #ffffff;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.08);
+    overflow: hidden;
+    border-radius: 6px;
+  }
+  .main-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    display: block;
+  }
+
+  .btn-wrapper {
+    margin-top: 15px;
+  }
+  .btn-more {
+    background-color: var(--accent-color);
+    color: var(--text-main) !important;
+    padding: 10px 32px;
+    border-radius: 4px;
+    text-decoration: none;
+    font-size: 18px;
+    font-weight: bold;
+    display: inline-block;
+    transition: opacity 0.2s ease;
+  }
+  .btn-more:hover {
+    opacity: 0.9;
+  }
+
+  /* 手機版響應式設定 */
+  @media (max-width: 768px) {
+    .hero-section {
+      height: calc(100vh - 60px);
+      height: calc(100dvh - 60px);
+      min-height: calc(100vh - 60px);
+      min-height: calc(100dvh - 60px);
+    }
+    .banner-img {
+      object-fit: cover;
+      object-position: center bottom;
+    }
+
+    .section-title {
+      font-size: 25px;
+    }
+
+    .brand-intro-section {
+      height: auto;
+      min-height: auto;
+      padding-top: 300px; /* ← 調整文字區上方間距 */
+      padding-bottom: 100px;
+    }
+
+    .brand-line-1 {
+      font-size: clamp(12px, 4.1vw, 24px);
+      white-space: nowrap;
+    }
+    .brand-line-2 {
+      font-size: clamp(14px, 5.5vw, 28px);
+      white-space: nowrap;
+    }
+
+    .video-section {
+      position: relative;
+      top: 0;
+      height: auto;
+      min-height: auto;
+      padding: 0 20px 300px 20px; /* ← 調整第三個數字 64px（影片區下方間距） */
+    }
+    .video-container {
+      width: 92vw;
+      max-width: 92vw;
+      padding-bottom: 60%; /* ← 調大這個數值讓高度變高（56.25% 為標準 16:9，可再試 60%～65%） */
+    }
+
+    .model-list-item + .model-list-item {
+      margin-top: 45px;
+      padding-top: 40px;
+    }
+
+    /* 手機版：大圖置中，小圖隨大圖靠左、靠上對齊 */
+    .gallery-wrapper { 
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    .thumbnails { 
+      position: absolute;
+      top: 0;
+      right: calc(50% + 115px + 40px); /* ← (50% + [大圖寬度的一半] + [間距-數字越大越靠右])） */
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 6px;
+    }
+    
+    .thumb-box {
+      width: 40px;
+      height: 40px;
+      background-color: transparent;
+      box-shadow: none;
+      border-radius: 0;
+    }
+    .main-preview { 
+      width: 300px;
+      height: 300px; 
+      background-color: transparent;
+      box-shadow: none;
+      border-radius: 0;
+    }
+
+    .btn-more {
+      padding: 6px 18px;
+      font-size: 14px;
+    }
+  }
+</style>
+{{ end }}

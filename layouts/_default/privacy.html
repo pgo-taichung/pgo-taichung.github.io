@@ -1,0 +1,322 @@
+{{ define "main" }}
+
+<style>
+    /* 整體外層容器（隔離全站深色背景，並直接沿用 baseof.html 的全站字型與色系變數） */
+    .privacy-page-wrapper,
+    .privacy-page-wrapper *,
+    .privacy-page-wrapper *::before,
+    .privacy-page-wrapper *::after {
+        box-sizing: border-box;
+    }
+
+    .privacy-page-wrapper {
+        font-family: var(--site-font, sans-serif);
+        background-color: var(--text-main, #FFFFFF);
+        color: #1C1C1C;
+        width: 100%;
+        min-height: 100vh;
+        text-align: left;
+    }
+
+    /* 1. 置頂標題區 (#FAF5F5 暖白背景) */
+    .privacy-page-wrapper .privacy-hero-section {
+        width: 100%;
+        background-color: #FAF5F5;
+        padding: 48px 16px;
+        text-align: center;
+    }
+
+    .privacy-page-wrapper .privacy-hero-inner {
+        width: 100%;
+        max-width: 896px;
+        margin: 0 auto;
+    }
+
+    .privacy-page-wrapper .privacy-page-title {
+        font-size: 40px;
+        font-weight: 900;
+        letter-spacing: 0.05em;
+        color: var(--bg-primary, #240704);
+        margin: 0 0 8px 0;
+        line-height: 1.25;
+        background: transparent;
+        border: none;
+        padding: 0;
+    }
+
+    .privacy-page-wrapper .privacy-page-subtitle {
+        color: var(--neutral-gray, #999999);
+        font-size: 16px;
+        font-weight: 400;
+        margin: 0;
+        line-height: 1.5;
+    }
+
+    /* 2. 主要文章卡片區塊 */
+    .privacy-page-wrapper .privacy-main-container {
+        width: 100%;
+        max-width: 896px;
+        margin: 0 auto;
+        padding: 48px 16px;
+        color: #1C1C1C;
+    }
+
+    .privacy-page-wrapper .privacy-card {
+        background-color: var(--text-main, #FFFFFF);
+        border: 1px solid var(--bg-secondary, #e9e6e5);
+        border-radius: 24px;
+        padding: 40px;
+        box-shadow: 0 1px 3px rgba(36, 7, 4, 0.06);
+        line-height: 1.625;
+        font-size: 16px;
+        color: #1C1C1C;
+    }
+
+    .privacy-page-wrapper .privacy-card > * + * {
+        margin-top: 32px;
+    }
+
+    /* 前言導言區塊 */
+    .privacy-page-wrapper .privacy-intro-box {
+        padding: 24px;
+        background-color: #FAF5F5;
+        border-left: 4px solid var(--accent-color, #F03E46);
+        border-radius: 0 16px 16px 0;
+    }
+
+    .privacy-page-wrapper .privacy-intro-title {
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--bg-primary, #240704);
+        margin: 0 0 8px 0;
+        line-height: 1.4;
+    }
+
+    .privacy-page-wrapper .privacy-intro-text {
+        font-size: 16px;
+        color: #1C1C1C;
+        margin: 0;
+    }
+
+    /* 各點條款區塊 */
+    .privacy-page-wrapper .privacy-section > * + * {
+        margin-top: 12px;
+    }
+
+    .privacy-page-wrapper .privacy-section-title {
+        font-size: 20px;
+        font-weight: 700;
+        color: var(--bg-primary, #240704);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        line-height: 1.4;
+    }
+
+    .privacy-page-wrapper .privacy-section-dot {
+        width: 10px;
+        height: 10px;
+        background-color: var(--accent-color, #F03E46);
+        border-radius: 50%;
+        display: inline-block;
+        flex-shrink: 0;
+    }
+
+    .privacy-page-wrapper .privacy-section-body {
+        padding-left: 16px;
+        color: #1C1C1C;
+    }
+
+    .privacy-page-wrapper .privacy-section-body > * + * {
+        margin-top: 12px;
+    }
+
+    .privacy-page-wrapper .privacy-section-body--tight > * + * {
+        margin-top: 8px;
+    }
+
+    .privacy-page-wrapper .privacy-section-body p {
+        margin: 0;
+    }
+
+    .privacy-page-wrapper .privacy-note {
+        color: var(--accent-color, #F03E46);
+        font-weight: 500;
+    }
+
+    .privacy-page-wrapper .privacy-list {
+        list-style-type: disc;
+        padding-left: 20px;
+        padding-top: 4px;
+        margin: 0;
+        color: #1C1C1C;
+        font-size: 15px;
+    }
+
+    .privacy-page-wrapper .privacy-list li + li {
+        margin-top: 4px;
+    }
+
+    .privacy-page-wrapper .privacy-divider {
+        border: none;
+        border-top: 1px solid var(--bg-secondary, #e9e6e5);
+        margin-bottom: 0;
+    }
+
+    .privacy-page-wrapper .privacy-callout {
+        background-color: #FAF5F5;
+        border: 1px solid var(--bg-secondary, #e9e6e5);
+        border-radius: 16px;
+        padding: 16px;
+        font-size: 15px;
+        color: #1C1C1C;
+    }
+
+    .privacy-page-wrapper .privacy-callout strong {
+        color: var(--bg-primary, #240704);
+        font-weight: 700;
+    }
+
+    /* 手機版響應式樣式 */
+    @media (max-width: 768px) {
+        .privacy-page-wrapper .privacy-hero-section {
+            padding: 32px 16px;
+        }
+        .privacy-page-wrapper .privacy-page-title {
+            font-size: 32px;
+        }
+        .privacy-page-wrapper .privacy-page-subtitle {
+            font-size: 15px;
+        }
+        .privacy-page-wrapper .privacy-main-container {
+            padding: 32px 16px;
+        }
+        .privacy-page-wrapper .privacy-card {
+            padding: 24px;
+        }
+        .privacy-page-wrapper .privacy-intro-box {
+            padding: 20px;
+        }
+        .privacy-page-wrapper .privacy-intro-title {
+            font-size: 20px;
+        }
+        .privacy-page-wrapper .privacy-intro-text {
+            font-size: 15px;
+        }
+        .privacy-page-wrapper .privacy-section-title {
+            font-size: 18px;
+        }
+    }
+</style>
+
+<div class="privacy-page-wrapper">
+
+    <!-- 1. 置頂標題區 (#FAF5F5 暖白背景) -->
+    <div class="privacy-hero-section">
+        <div class="privacy-hero-inner">
+            <h1 class="privacy-page-title">
+                {{ .Title | default "隱私權保護政策" }}
+            </h1>
+            <p class="privacy-page-subtitle">
+                {{ .Params.subtitle | default "羿嘉車業個人資料保護與 Cookie 使用聲明" }}
+            </p>
+        </div>
+    </div>
+
+    <!-- 2. 主要文章卡片區塊 -->
+    <div class="privacy-main-container">
+        <div class="privacy-card">
+
+            <!-- 前言導言區塊 -->
+            <div class="privacy-intro-box">
+                <h2 class="privacy-intro-title">
+                    羿嘉車業蒐集個人資料聲明
+                </h2>
+                <p class="privacy-intro-text">
+                    我們承諾將依個人資料保護原則來使用、保管您的個人資料，並維護您的隱私權。請詳細閱讀以下隱私權保護條款。
+                </p>
+            </div>
+
+            <!-- 第一點：個人資料蒐集 -->
+            <section class="privacy-section">
+                <h3 class="privacy-section-title">
+                    <span class="privacy-section-dot"></span>
+                    個人資料蒐集
+                </h3>
+                <div class="privacy-section-body privacy-section-body--tight">
+                    <p>
+                        個人資料是指得以識別您的身分且未公開的資料，如姓名、地址、電子郵件地址或電話號碼等。
+                    </p>
+                    <p>
+                        我們係依據「個人資料保護法」之規定，於您使用羿嘉車業相關產品及服務時，經您同意蒐集您的個人資料。
+                    </p>
+                    <p class="privacy-note">
+                        ※ 關於本網站會使用的 Cookie 及網頁追蹤技術，請參照「我們蒐集電子資訊的方式」說明。
+                    </p>
+                    <ul class="privacy-list">
+                        <li>如果您有提供我們任何他人個人資料，請確保您已取得他們同意。</li>
+                        <li>您有權要求更改您的個人資料，以及訂正任何錯誤資訊。</li>
+                    </ul>
+                </div>
+            </section>
+
+            <hr class="privacy-divider">
+
+            <!-- 第二點：我們蒐集電子資訊的方式 -->
+            <section class="privacy-section">
+                <h3 class="privacy-section-title">
+                    <span class="privacy-section-dot"></span>
+                    我們蒐集電子資訊的方式
+                </h3>
+                <div class="privacy-section-body">
+                    <p>
+                        當您造訪我們網站上的特定網頁時，我們的伺服器會傳送「 Cookie 」。 Cookie 協助我們取得您使用我們網站時的非個人資料的資訊，包括您上次造訪網站的日期、造訪的頁面、下載的檔案，以及您使用的瀏覽器類型。
+                    </p>
+                    <p>
+                        整體而言，這些資訊能協助我們判斷造訪網站的人數，以及造訪的頻率。 Cookie 也能讓我們個人化內容、回應您對產品及服務的相關要求，並通知您新產品的資訊。如此一來，我們便可以提升網站及服務的品質。
+                    </p>
+                    <div class="privacy-callout">
+                        <strong>如何停用 Cookie：</strong><br>
+                        如果您不想收到 Cookie，您可以在大部分網頁瀏覽器的工具列上，找到「說明 / Help」功能，「說明」會教您如何防止瀏覽器接受新的 Cookie、如何讓瀏覽器在收到新 Cookie 時通知您，以及如何停用 Cookie。
+                    </div>
+                </div>
+            </section>
+
+            <hr class="privacy-divider">
+
+            <!-- 第三點：我們使用個人資訊的方式 -->
+            <section class="privacy-section">
+                <h3 class="privacy-section-title">
+                    <span class="privacy-section-dot"></span>
+                    我們使用個人資訊的方式
+                </h3>
+                <div class="privacy-section-body">
+                    <p>
+                        本網站所取得的個人資料，都僅供羿嘉車業於其內部、依照原來所說明的使用目的和範圍，除非事先說明、或依照相關法律規定，否則羿嘉車業不會將資料提供給第三人、或移作其他目的使用。
+                    </p>
+                    <p>
+                        您的資訊由羿嘉車業的員工管理，您可以利用郵件、電話，或使用網站上的「聯繫我們」部分，隨時與客服部門聯繫。如有需要，客服代表可能會連絡您以確認或修正您提供的個人資訊。
+                    </p>
+                </div>
+            </section>
+
+            <hr class="privacy-divider">
+
+            <!-- 第四點：網站對外的相關連結 -->
+            <section class="privacy-section">
+                <h3 class="privacy-section-title">
+                    <span class="privacy-section-dot"></span>
+                    網站對外的相關連結
+                </h3>
+                <div class="privacy-section-body privacy-section-body--tight">
+                    <p>
+                        您可經由本網站所提供的其他網站的網路連結，點選進入其他網站。但該連結網站不適用本網站的隱私權保護政策，您必須參考該連結網站中的隱私權保護政策。
+                    </p>
+                </div>
+            </section>
+
+        </div>
+    </div>
+</div>
+{{ end }}

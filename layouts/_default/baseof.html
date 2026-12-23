@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="{{ site.Language.Locale | default "zh-TW" }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  {{- /* 1. 動態組出頁面標題、SEO 摘要與分享預覽圖 */ -}}
+  {{- $pageTitle := cond .IsHome site.Title (printf "%s | %s" .Title site.Title) -}}
+
+  {{- $defaultDesc := site.Params.description | default "PGO 臺中｜羿嘉車業（臺中市北區山西路二段135號），提供 PGO 全車系介紹、最新優惠、線上預約試乘與智慧客服。" -}}
+  {{- $metaDesc := $defaultDesc -}}
+  {{- with .Description -}}
+    {{- $metaDesc = . -}}
+  {{- else -}}
+    {{- with .Params.subtitle -}}
+      {{- $metaDesc = . -}}
+    {{- else -}}
+      {{- if and (not .IsHome) .Summary -}}
+        {{- $metaDesc = .Summary -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $metaDesc = $metaDesc | plainify | htmlUnescape | replaceRE "\\s+" " " | strings.TrimSpace | truncate 155 -}}
+
+  {{- $ogImage := site.Params.og_image | default "images/logo.webp" | absURL -}}
+  {{- with .Params.image -}}
+    {{- $ogImage = . | absURL -}}
+  {{- else -}}
+    {{- with .Params.hero_image_desktop -}}
+      {{- with $.Resources.GetMatch . -}}
+        {{- $ogImage = .Permalink -}}
+      {{- else -}}
+        {{- $ogImage = . | absURL -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
+  <title>{{ $pageTitle }}</title>
+  <meta name="description" content="{{ $metaDesc }}">
+  <link rel="canonical" href="{{ .Permalink }}">
+
+  {{- /* 2. FB / LINE 分享預覽（Open Graph） */ -}}
+  <meta property="og:type" content="{{ if and .IsPage (eq .Section "news") }}article{{ else }}website{{ end }}">
+  <meta property="og:site_name" content="{{ site.Title }}">
+  <meta property="og:locale" content="zh_TW">
+  <meta property="og:title" content="{{ $pageTitle }}">
+  <meta property="og:description" content="{{ $metaDesc }}">
+  <meta property="og:url" content="{{ .Permalink }}">
+  <meta property="og:image" content="{{ $ogImage }}">
+
+  {{- /* 3. 通用預覽卡片 */ -}}
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ $pageTitle }}">
+  <meta name="twitter:description" content="{{ $metaDesc }}">
+  <meta name="twitter:image" content="{{ $ogImage }}">
+
+  <link rel="icon" href="{{ "/favicon.ico" | relURL }}" type="image/x-icon">
+  <link rel="shortcut icon" href="{{ "/favicon.ico" | relURL }}" type="image/x-icon">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anybody:wght@400;500;700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  
+  {{- /* 4. JSON-LD 結構化資料 */ -}}
+  {{ partial "seo-schema.html" . }}
+
+  {{- /* 5. GA4 追蹤碼（僅正式建置輸出，本機 hugo server 預覽不會混入流量） */ -}}
+  {{- if hugo.IsProduction -}}
+    {{- with site.Params.ga4_id -}}
+    <script async src="https://www.googletagmanager.com/gtag/js?id={{ . }}"></script>
+    <script id="ga4-config" data-ga-id="{{ . }}">
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag("js", new Date());
+      gtag("config", document.getElementById("ga4-config").dataset.gaId);
+    </script>
+    {{- end -}}
+  {{- end -}}
+  
+  <style>
+    :root {
+      --bg-primary: #240704;
+      --bg-secondary: #e9e6e5;
+      --text-main: #FFFFFF;
+      --text-dark: #000000;
+      --accent-color: #F03E46;
+      --neutral-gray: #999999;
+      --site-font: 'Anybody', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      font-family: var(--site-font);
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* 表單元素與按鈕統一繼承全站字型 */
+    button,
+    input,
+    select,
+    textarea {
+      font-family: inherit;
+    }
+
+    /* 導覽列固定在頂部 */
+    header.navbar {
+      background-color: var(--bg-primary);
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      z-index: 1000;
+      transition: border-bottom 0.3s ease;
+      border-bottom: 1px solid transparent;
+    }
+
+    header.navbar.scrolled {
+      border-bottom: 1px solid var(--bg-secondary);
+    }
+
+    .nav-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 20px;
+      position: relative;
+      height: 80px;
+    }
+
+    /* 左側：Logo 區塊 */
+    .logo-link {
+      display: flex;
+      align-items: center;
+      text-decoration: none;
+      z-index: 1002;
+    }
+
+    .logo-img {
+      height: 40px;
+      width: auto;
+      display: block;
+    }
+
+    /* 中間：5 項主選單絕對置中 (16px) */
+    .nav-menu-center {
+      display: flex;
+      gap: 24px;
+      align-items: center;
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      height: 80px;
+    }
+
+    .nav-menu-center a, .nav-right-action a {
+      color: var(--text-main);
+      text-decoration: none;
+      font-size: 16px;
+      white-space: nowrap;
+    }
+
+    .nav-menu-center a:hover, .nav-right-action a:hover {
+      color: var(--accent-color);
+    }
+
+    /* 右側：更多資訊與預約試乘按鈕靠右 */
+    .nav-right-action {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      z-index: 1002;
+      height: 80px;
+    }
+
+    /* .dropdown 高度與導覽列一致，讓 top: 100% 剛好貼齊主選單底部 */
+    .dropdown {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      height: 80px;
+    }
+
+    .arrow-accent::after {
+      content: "▼";
+      color: var(--accent-color);
+      font-size: 13px;
+      margin-left: 3px;
+    }
+
+    .arrow-white::after {
+      content: " ▼";
+      color: var(--text-main);
+      font-size: 10px;
+      margin-left: 6px;
+    }
+
+    /* 下拉式選單面板：頂部貼齊主選單底部，微微往左偏移 */
+    .dropdown-content {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      transform: translateX(-20px);
+      background-color: var(--bg-primary);
+      min-width: 170px;
+      box-shadow: 0px 8px 16px rgba(0,0,0,0.5);
+      border: 1px solid var(--neutral-gray);
+      z-index: 1003;
+      padding: 5px 0;
+    }
+
+    .dropdown-content a {
+      padding: 10px 16px;
+      display: block;
+      font-size: 14px;
+    }
+
+    .dropdown:hover .dropdown-content {
+      display: block;
+    }
+
+    .btn-booking {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--accent-color);
+      color: var(--text-main) !important;
+      padding: 10px 16px;
+      border-radius: 6px;
+      text-decoration: none;
+      font-weight: bold;
+      font-size: 15px !important;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    /* 手機版漢堡按鈕預設隱藏 */
+    .mobile-menu-toggle {
+      display: none;
+      background: none;
+      border: none;
+      color: var(--text-main);
+      font-size: 24px;
+      cursor: pointer;
+      z-index: 1002;
+    }
+
+    /* 手機版展開選單預設隱藏 */
+    .nav-menu-mobile {
+      display: none;
+    }
+
+    /* 桌機版避開 80px 固定導覽列 */
+    main#main-content {
+      margin-top: 80px;
+    }
+
+    /* 品牌介紹文字：由下往上淡出動畫 */
+    .brand-intro-section {
+      height: 70vh;
+      height: 70dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      background-color: var(--bg-primary);
+      padding: 20px;
+    }
+
+    .brand-text-line {
+      font-size: 2.8vw;
+      line-height: 1.8;
+      color: #e9e6e5;
+      margin: 10px 0;
+      opacity: 0;
+      transform: translateY(40px);
+      transition: opacity 0.8s ease-out, transform 0.8s ease-out;
+    }
+
+    .brand-text-line.fade-in-up {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .brand-text-line .highlight {
+      color: #F03E46;
+      font-weight: bold;
+    }
+
+    /* 右下角：回頂部按鈕在上、聊天室懸浮按鈕在下，開啟視窗時蓋住回頂部按鈕 */
+    .floating-utility-wrap {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 1300;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+    }
+    .back-to-top-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      border: 1px solid var(--neutral-gray);
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      transition: transform 0.2s ease, background-color 0.2s ease;
+      position: relative;
+      z-index: 1302;
+    }
+    .back-to-top-btn:hover {
+      background-color: var(--accent-color);
+      transform: translateY(-2px);
+    }
+
+    /* 手機版響應式樣式設定 */
+    @media (max-width: 1024px) {
+      .nav-container {
+        height: 60px;
+      }
+      main#main-content {
+        margin-top: 60px;
+      }
+      .nav-menu-center, .nav-right-action {
+        display: none;
+      }
+      .logo-link {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+      .mobile-menu-toggle {
+        display: block;
+      }
+      .brand-text-line {
+        font-size: 5.5vw;
+      }
+
+      .nav-menu-mobile {
+        display: none;
+        position: absolute;
+        top: 60px;
+        left: 0;
+        width: 100%;
+        background-color: var(--bg-primary);
+        flex-direction: column;
+        padding: 20px 20px 30px 20px;
+        border-bottom: 0px solid rgba(233, 230, 229, 0.22);
+        box-shadow: 0px 10px 20px rgba(0,0,0,0.5);
+        z-index: 1001;
+        max-height: 80vh;
+        overflow-y: auto;
+      }
+      .nav-menu-mobile.active {
+        display: flex;
+      }
+      .nav-menu-mobile a, .nav-menu-mobile .mobile-dropdown-header {
+        color: var(--text-main);
+        text-decoration: none;
+        font-size: 15px;
+        padding: 10px 0;
+        border-bottom: 0px solid rgba(255,255,255,0.05);
+        display: block;
+        text-align: center;
+        cursor: pointer;
+      }
+
+      /* 五個主選單文字精準置中，符號浮動在兩側不影響中線 */
+      .nav-menu-mobile .mobile-text-wrap {
+        position: relative;
+        display: inline-block;
+      }
+      .nav-menu-mobile .mobile-star-link .mobile-text-wrap::before {
+        content: "★";
+        color: #F5C542;
+        font-size: 13px;
+        position: absolute;
+        right: 100%;
+        top: 50%;
+        transform: translateY(-50%);
+        margin-right: 6px;
+      }
+      .nav-menu-mobile .mobile-dropdown-header .mobile-text-wrap::after {
+        content: "▼";
+        color: var(--accent-color);
+        font-size: 11px;
+        position: absolute;
+        left: 100%;
+        top: 50%;
+        transform: translateY(-50%);
+        margin-left: 8px;
+        transition: transform 0.2s ease;
+      }
+      .nav-menu-mobile .mobile-dropdown-header.open .mobile-text-wrap::after {
+        transform: translateY(-50%) rotate(180deg);
+      }
+
+      /* 移除「聯絡我們」緊鄰預約試乘按鈕上方的分隔線 */
+
+
+      /* 可折疊下拉清單：預設收起，展開時加淡底色區隔層級 */
+      .nav-menu-mobile .mobile-sub-menu {
+        display: none;
+        flex-direction: column;
+      }
+      .nav-menu-mobile .mobile-sub-menu.open {
+        display: flex;
+        background-color: rgba(255, 255, 255, 0.03);
+      }
+
+      /* 下拉內容取消內縮，改以較小較柔和的文字區分層級 */
+      .nav-menu-mobile .mobile-sub-menu a {
+        padding-left: 0;
+        font-size: 14px;
+        color: var(--bg-secondary);
+      }
+
+      /* 手機版預約試乘按鈕 */
+      .nav-menu-mobile .btn-booking-mobile {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: var(--accent-color);
+        color: var(--text-main) !important;
+        text-align: center;
+        padding: 13px 16px;
+        line-height: 1;
+        border-radius: 6px;
+        margin-top: 18px;
+        font-weight: bold;
+        border-bottom: none;
+      }
+
+      /* 更多資訊下層網頁：放在預約試乘下方，12px 置中橫排 */
+      .nav-menu-mobile .bottom-info-links {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 15px;
+        margin-top: 15px;
+        padding-top: 10px;
+        border-top: 0px solid rgba(255,255,255,0.1);
+      }
+      .nav-menu-mobile .bottom-info-links a {
+        font-size: 12px !important;
+        color: var(--neutral-gray) !important;
+        padding: 0 !important;
+        border-bottom: none !important;
+        display: inline !important;
+      }
+      .nav-menu-mobile .bottom-info-links a:hover {
+        color: var(--text-main) !important;
+      }
+      .nav-menu-mobile .bottom-info-links span {
+        color: rgba(255, 255, 255, 0.25);
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="navbar" id="navbar">
+    <div class="nav-container">
+      <button class="mobile-menu-toggle" id="menu-toggle" aria-label="切換選單">☰</button>
+
+      <!-- Logo 讀取 static/images/logo.svg -->
+      <a href="{{ site.Home.RelPermalink }}" class="logo-link">
+        <img src="{{ "/images/logo.svg" | relURL }}" alt="PGO Logo" class="logo-img">
+      </a>
+
+      <!-- 桌面版選單 -->
+      <nav class="nav-menu-center">
+        <a href="{{ "/promotions/" | relURL }}">⭐主打優惠</a>
+        <a href="{{ "/news/" | relURL }}">最新消息</a>
+        
+        <div class="dropdown">
+          <a href="#" class="arrow-accent">車款介紹</a>
+          <div class="dropdown-content">
+            <a href="{{ "/models/isavr/" | relURL }}">isavR 威力</a>
+            <a href="{{ "/models/spring/" | relURL }}">Spring</a>
+            <a href="{{ "/models/jbubu/" | relURL }}">J-bubu</a>
+            <a href="{{ "/models/tig/" | relURL }}">TIG</a>
+            <a href="{{ "/models/tigra/" | relURL }}">Tigra 250</a>
+          </div>
+        </div>
+
+        <a href="{{ "/customer-service/" | relURL }}">智慧客服</a>
+        <a href="{{ site.Home.RelPermalink }}#contact">聯絡我們</a>
+      </nav>
+
+      <div class="nav-right-action">
+        <div class="dropdown">
+          <a href="#" class="arrow-white">更多資訊</a>
+          <div class="dropdown-content">
+            <a href="{{ "/privacy/" | relURL }}">隱私權</a>
+            <a href="{{ "/faq/" | relURL }}">FAQ</a>
+            <a href="{{ "/sitemap/" | relURL }}">網站地圖</a>
+          </div>
+        </div>
+
+        <a href="{{ "/booking/" | relURL }}" class="btn-booking">預約試乘</a>
+      </div>
+    </div>
+
+    <!-- 手機版展開選單 -->
+    <div class="nav-menu-mobile" id="mobile-menu">
+      <a href="{{ "/promotions/" | relURL }}" class="mobile-star-link"><span class="mobile-text-wrap">主打優惠</span></a>
+      <a href="{{ "/news/" | relURL }}">最新消息</a>
+      
+      <div class="mobile-dropdown-header" id="mobile-models-toggle"><span class="mobile-text-wrap">車款介紹</span></div>
+      <div class="mobile-sub-menu" id="mobile-models-menu">
+        <a href="{{ "/models/isavr/" | relURL }}">isavR 威力</a>
+        <a href="{{ "/models/spring/" | relURL }}">Spring</a>
+        <a href="{{ "/models/jbubu/" | relURL }}">J-bubu</a>
+        <a href="{{ "/models/tig/" | relURL }}">TIG</a>
+        <a href="{{ "/models/tigra/" | relURL }}">Tigra 250</a>
+      </div>
+
+      <a href="{{ "/customer-service/" | relURL }}">智慧客服</a>
+      <a href="{{ site.Home.RelPermalink }}#contact">聯絡我們</a>
+
+      <a href="{{ "/booking/" | relURL }}" class="btn-booking-mobile">預約試乘</a>
+
+      <div class="bottom-info-links">
+        <a href="{{ "/privacy/" | relURL }}">隱私權</a>
+        <span>|</span>
+        <a href="{{ "/faq/" | relURL }}">FAQ</a>
+        <span>|</span>
+        <a href="{{ "/sitemap/" | relURL }}">網站地圖</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    {{ block "main" . }}{{ end }}
+  </main>
+
+  <!-- 右下角：回頂部按鈕在上、聊天室懸浮按鈕在下，開啟視窗時蓋住回頂部按鈕 -->
+  <div class="floating-utility-wrap" id="floating-utility-wrap">
+    <button type="button" id="back-to-top-btn" class="back-to-top-btn" aria-label="回頂部" title="回頂部">↑</button>
+    {{ if not (or (eq .Section "customer-service") (eq .Type "customer-service")) }}
+      {{ partial "floating-chat.html" . }}
+    {{ end }}
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      window.addEventListener("scroll", function () {
+        const navbar = document.getElementById("navbar");
+        if (!navbar) return;
+        if (window.scrollY > 20) {
+          navbar.classList.add("scrolled");
+        } else {
+          navbar.classList.remove("scrolled");
+        }
+      });
+
+      const menuToggle = document.getElementById("menu-toggle");
+      const mobileMenu = document.getElementById("mobile-menu");
+      if (menuToggle && mobileMenu) {
+        menuToggle.addEventListener("click", function () {
+          mobileMenu.classList.toggle("active");
+          if (mobileMenu.classList.contains("active")) {
+            menuToggle.textContent = "✕";
+          } else {
+            menuToggle.textContent = "☰";
+          }
+        });
+      }
+
+      const modelsToggle = document.getElementById("mobile-models-toggle");
+      const modelsMenu = document.getElementById("mobile-models-menu");
+      if (modelsToggle && modelsMenu) {
+        modelsToggle.addEventListener("click", function () {
+          modelsMenu.classList.toggle("open");
+          modelsToggle.classList.toggle("open");
+        });
+      }
+
+      const brandLines = document.querySelectorAll(".brand-text-line");
+      const observer = new IntersectionObserver((entries, obs) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            brandLines.forEach((line, index) => {
+              setTimeout(() => {
+                line.classList.add("fade-in-up");
+              }, index * 400);
+            });
+            obs.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.3 });
+
+      const brandSection = document.getElementById("brand-intro");
+      if (brandSection) {
+        observer.observe(brandSection);
+      }
+
+      const backToTopBtn = document.getElementById("back-to-top-btn");
+      if (backToTopBtn) {
+        backToTopBtn.addEventListener("click", function () {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      }
+
+      /* 同步原本智慧客服頁面內容（以 hugo.Data.chatbot 連動） */
+      const dataNode = document.getElementById("fc-chatbot-data");
+      let botConfig = {};
+      if (dataNode && dataNode.textContent) {
+        try {
+          botConfig = JSON.parse(dataNode.textContent);
+        } catch (e) {
+          botConfig = {};
+        }
+      }
+      const pageChatRoot = document.getElementById("customer-service-page-chatbot") || document.getElementById("customer-service-chatbot");
+      if (pageChatRoot && Array.isArray(botConfig.items)) {
+        pageChatRoot.innerHTML = "";
+        botConfig.items.forEach(function (item) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "fc-option-btn";
+          btn.textContent = item.name;
+          btn.addEventListener("click", function () {
+            const winEl = document.getElementById("fc-window");
+            if (winEl) winEl.classList.add("is-open");
+            if (typeof window.fcHandleSelect === "function") {
+              window.fcHandleSelect(item.id);
+            }
+          });
+          pageChatRoot.appendChild(btn);
+        });
+      }
+    });
+
+    function switchImage(element) {
+      const mainPreviewImg = document.getElementById('expanded-img');
+      if (mainPreviewImg) {
+        mainPreviewImg.src = element.src;
+      }
+      const thumbnails = document.querySelectorAll('.thumb-item');
+      thumbnails.forEach(thumb => thumb.classList.remove('active'));
+      element.classList.add('active');
+    }
+  </script>
+</body>
+</html>

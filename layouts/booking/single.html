@@ -1,0 +1,491 @@
+{{ define "main" }}
+<style>
+  .booking-page-wrapper {
+    --bg: var(--bg-primary, #240704);
+    --card: var(--text-main, #FFFFFF);
+    --text: var(--text-dark, #000000);
+    --muted: #555555;
+    --border: var(--bg-secondary, #e9e6e5);
+    --primary: var(--accent-color, #F03E46);
+    --primary-hover: #d32f37;
+    --primary-soft: #fdecec;
+    --error: #A20000;
+    --error-soft: #fdecec;
+    --radius: 14px;
+    --shadow: 0 4px 24px rgba(0, 0, 0, 0.18);
+
+    width: 100%;
+    overflow-x: hidden;
+    font-family: var(--site-font, 'Anybody', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif);
+    background: var(--bg);
+    color: var(--text);
+    padding: 40px 12px 64px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .booking-page-wrapper,
+  .booking-page-wrapper * {
+    box-sizing: border-box;
+  }
+
+  .booking-page-wrapper .container {
+    width: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .booking-page-wrapper .header {
+    padding: 28px 20px 20px;
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+  }
+
+  .booking-page-wrapper .header h1 {
+    font-size: 22px;
+    font-weight: 700;
+    margin: 0 0 8px;
+    letter-spacing: 0.5px;
+    color: var(--bg-primary, #240704);
+  }
+
+  .booking-page-wrapper .header .subtitle {
+    color: var(--muted);
+    font-size: 14px;
+    margin: 0 0 16px;
+  }
+
+  .booking-page-wrapper .hours {
+    background: #FAF5F5;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.7;
+    display: inline-block;
+    text-align: left;
+    max-width: 100%;
+  }
+
+  .booking-page-wrapper .hours strong { color: var(--text); font-weight: 600; }
+
+  .booking-page-wrapper form { padding: 24px 20px; }
+
+  .booking-page-wrapper .field { margin-bottom: 20px; }
+
+  /* 兩欄並排 */
+  .booking-page-wrapper .row {
+    display: flex;
+    gap: 12px;
+  }
+  .booking-page-wrapper .row .field { flex: 1; min-width: 0; margin-bottom: 20px; }
+
+  @media (max-width: 420px) {
+    .booking-page-wrapper .row { flex-direction: column; gap: 0; }
+  }
+
+  .booking-page-wrapper .field label.field-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+
+  .booking-page-wrapper .required-mark { color: var(--error); margin-left: 2px; }
+
+  .booking-page-wrapper .field input[type="text"],
+  .booking-page-wrapper .field input[type="tel"],
+  .booking-page-wrapper .field input[type="date"],
+  .booking-page-wrapper .field select {
+    width: 100%;
+    padding: 12px 14px;
+    font-size: 15px;
+    font-family: inherit;
+    color: var(--text);
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+
+  .booking-page-wrapper .field input:focus,
+  .booking-page-wrapper .field select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-soft);
+  }
+
+  .booking-page-wrapper .field .hint {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  .booking-page-wrapper .field .error-msg {
+    display: none;
+    font-size: 12px;
+    color: var(--error);
+    margin-top: 6px;
+    font-weight: 500;
+  }
+  .booking-page-wrapper .field.invalid .error-msg { display: block; }
+  .booking-page-wrapper .field.invalid input,
+  .booking-page-wrapper .field.invalid select { border-color: var(--error); box-shadow: 0 0 0 3px var(--error-soft); }
+
+  /* 車款橫向卷軸 */
+  .booking-page-wrapper .car-scroll {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 4px 2px 12px;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: var(--primary) transparent;
+  }
+  .booking-page-wrapper .car-scroll::-webkit-scrollbar { height: 6px; }
+  .booking-page-wrapper .car-scroll::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 3px; }
+  .booking-page-wrapper .car-scroll::-webkit-scrollbar-track { background: transparent; }
+
+  .booking-page-wrapper .car-scroll label {
+    flex: 0 0 160px;
+    scroll-snap-align: start;
+    cursor: pointer;
+    position: relative;
+  }
+  .booking-page-wrapper .car-scroll input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .booking-page-wrapper .car-option {
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 8px;
+    transition: all .2s ease;
+    background: var(--card);
+    position: relative;
+  }
+
+  .booking-page-wrapper .car-option .img-wrap {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    background: #FFFFFF;
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .booking-page-wrapper .car-option .img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+
+  .booking-page-wrapper .car-option .name {
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 8px 0 4px;
+    color: var(--text);
+  }
+
+  .booking-page-wrapper .car-scroll label:hover .car-option {
+    border-color: var(--primary);
+    transform: translateY(-1px);
+  }
+
+  .booking-page-wrapper .car-scroll input[type="radio"]:checked + .car-option {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    box-shadow: 0 0 0 3px var(--primary-soft);
+  }
+
+  .booking-page-wrapper .car-scroll input[type="radio"]:checked + .car-option::after {
+    content: "✓";
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 22px;
+    height: 22px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .booking-page-wrapper .scroll-hint {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+    text-align: right;
+  }
+
+  .booking-page-wrapper .btn-submit {
+    width: 100%;
+    padding: 14px;
+    margin-top: 8px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--primary);
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background .2s, transform .1s;
+    font-family: inherit;
+    letter-spacing: 1px;
+  }
+  .booking-page-wrapper .btn-submit:hover:not(:disabled) { background: var(--primary-hover); }
+  .booking-page-wrapper .btn-submit:active:not(:disabled) { transform: scale(0.99); }
+  .booking-page-wrapper .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  .booking-page-wrapper #message {
+    display: none;
+    padding: 40px 28px;
+    text-align: center;
+  }
+  .booking-page-wrapper #message .check {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 28px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 16px;
+  }
+  .booking-page-wrapper #message .text { font-size: 16px; font-weight: 600; color: var(--text); }
+</style>
+
+<div class="booking-page-wrapper">
+  <div class="container">
+    <div class="header">
+      <h1>羿嘉車業 · 預約賞車</h1>
+      <p class="subtitle">請填寫以下資訊，完成預約</p>
+      <div class="hours">
+        <strong>營業時間</strong> 周一至周六 10:00 – 20:00<br>
+        <strong>公  休</strong> 每月最後一個周六及每周日<br>
+        <strong>地  址</strong> 臺中市北區山西路二段135號
+      </div>
+    </div>
+
+    <form id="bookingForm" novalidate>
+      <div class="row">
+        <div class="field" data-field="name">
+          <label class="field-label">您的姓名<span class="required-mark">*</span></label>
+          <input type="text" name="name" required placeholder="請輸入姓名">
+          <div class="error-msg">請輸入姓名</div>
+        </div>
+
+        <div class="field" data-field="phone">
+          <label class="field-label">聯絡電話<span class="required-mark">*</span></label>
+          <input type="tel" name="phone" required maxlength="10" inputmode="numeric" pattern="[0-9]{10}" placeholder="09XX-XXXXXX">
+          <div class="error-msg">電話需為 10 位數字</div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field" data-field="date">
+          <label class="field-label">選擇日期<span class="required-mark">*</span></label>
+          <input type="date" name="date" required>
+          <div class="error-msg">請選擇日期（不可為周日）</div>
+        </div>
+
+        <div class="field" data-field="time">
+          <label class="field-label">選擇時間<span class="required-mark">*</span></label>
+          <select name="time" required>
+            <option value="" disabled selected>請選擇時段</option>
+            <option value="10:00-12:00">10:00 – 12:00</option>
+            <option value="14:00-16:00">14:00 – 16:00</option>
+            <option value="16:00-18:00">16:00 – 18:00</option>
+            <option value="19:00-20:00">19:00 – 20:00</option>
+          </select>
+          <div class="error-msg">請選擇時段</div>
+        </div>
+      </div>
+
+      <div class="field" data-field="model">
+        <label class="field-label">選擇試乘車款<span class="required-mark">*</span></label>
+        <div class="car-scroll">
+          <label>
+            <input type="radio" name="model" value="isavR 威力" required>
+            <div class="car-option">
+              <div class="img-wrap"><img src="https://i.pinimg.com/736x/d7/6e/20/d76e20b8f2647c34061be08df7f73afa.jpg" alt="isavR"></div>
+              <div class="name">isavR 威力</div>
+            </div>
+          </label>
+          <label>
+            <input type="radio" name="model" value="Spring">
+            <div class="car-option">
+              <div class="img-wrap"><img src="https://i.pinimg.com/474x/df/22/88/df2288ab1489cb2857b15a21680518e4.jpg" alt="Spring"></div>
+              <div class="name">Spring</div>
+            </div>
+          </label>
+          <label>
+            <input type="radio" name="model" value="Jbubu">
+            <div class="car-option">
+              <div class="img-wrap"><img src="https://i.pinimg.com/736x/6d/6c/cb/6d6ccbe347c3f99c0a9caf54aa9c0fe4.jpg" alt="Jbubu"></div>
+              <div class="name">Jbubu</div>
+            </div>
+          </label>
+          <label>
+            <input type="radio" name="model" value="TIG">
+            <div class="car-option">
+              <div class="img-wrap"><img src="https://i.pinimg.com/736x/b1/81/8c/b1818ccd3e82fbde9ed9508c02759c62.jpg" alt="TIG"></div>
+              <div class="name">TIG</div>
+            </div>
+          </label>
+          <label>
+            <input type="radio" name="model" value="Tigra">
+            <div class="car-option">
+              <div class="img-wrap"><img src="https://i.pinimg.com/736x/14/d0/b3/14d0b3fdc41c42df3d1e48428618b36a.jpg" alt="Tigra"></div>
+              <div class="name">Tigra</div>
+            </div>
+          </label>
+        </div>
+        <div class="scroll-hint">← 左右滑動選擇 →</div>
+        <div class="error-msg">請選擇試乘車款</div>
+      </div>
+
+      <button type="submit" class="btn-submit" id="submitBtn">送出預約</button>
+    </form>
+
+    <div id="message">
+      <div class="check">✓</div>
+      <div class="text"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    // 填入你的 Google Apps Script 網頁應用程式部署網址（結尾為 /exec）
+    var GAS_WEBAPP_URL = '';
+
+    var form = document.getElementById('bookingForm');
+    if (!form) return;
+    var dateInput = form.querySelector('input[name="date"]');
+    var phoneInput = form.querySelector('input[name="phone"]');
+
+    // 設定日期最小值為今天
+    var today = new Date();
+    var yyyy = today.getFullYear();
+    var mm = String(today.getMonth() + 1).padStart(2, '0');
+    var dd = String(today.getDate()).padStart(2, '0');
+    dateInput.min = yyyy + '-' + mm + '-' + dd;
+
+    // 電話只允許數字，最多10位
+    phoneInput.addEventListener('input', function () {
+      this.value = this.value.replace(/\D/g, '').slice(0, 10);
+    });
+
+    function setInvalid(name, msg) {
+      var field = form.querySelector('[data-field="' + name + '"]');
+      if (!field) return;
+      field.classList.add('invalid');
+      if (msg) field.querySelector('.error-msg').innerText = msg;
+    }
+    function clearInvalid(name) {
+      var field = form.querySelector('[data-field="' + name + '"]');
+      if (field) field.classList.remove('invalid');
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+
+      ['name', 'phone', 'date', 'time', 'model'].forEach(clearInvalid);
+
+      var valid = true;
+      var name = form.name.value.trim();
+      var phone = form.phone.value.trim();
+      var date = form.date.value;
+      var time = form.time.value;
+      var modelEl = form.querySelector('input[name="model"]:checked');
+      var model = modelEl ? modelEl.value : '';
+
+      if (!name) { setInvalid('name', '請輸入姓名'); valid = false; }
+
+      if (!/^\d{10}$/.test(phone)) { setInvalid('phone', '電話需為 10 位數字'); valid = false; }
+
+      if (!date) {
+        setInvalid('date', '請選擇日期'); valid = false;
+      } else {
+        var d = new Date(date + 'T00:00:00');
+        if (d.getDay() === 0) { setInvalid('date', '周日為公休日，請選擇其他日期'); valid = false; }
+      }
+
+      if (!time) { setInvalid('time', '請選擇時段'); valid = false; }
+      if (!model) { setInvalid('model', '請選擇試乘車款'); valid = false; }
+
+      if (!valid) {
+        var firstInvalid = form.querySelector('.field.invalid');
+        if (firstInvalid) firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+
+      if (!GAS_WEBAPP_URL) {
+        alert('尚未設定預約表單送出網址（GAS_WEBAPP_URL）。');
+        return;
+      }
+
+      var btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.innerText = '提交中...';
+
+      var payload = new URLSearchParams({
+        name: name,
+        phone: phone,
+        date: date,
+        time: time,
+        model: model
+      });
+
+      fetch(GAS_WEBAPP_URL, {
+        method: 'POST',
+        body: payload
+      })
+        .then(function (response) {
+          if (!response.ok) {
+            throw new Error('伺服器回應錯誤（HTTP ' + response.status + '）');
+          }
+          return response.text();
+        })
+        .then(function (resText) {
+          form.style.display = 'none';
+          var msgDiv = document.getElementById('message');
+          msgDiv.style.display = 'block';
+          var displayText = resText;
+          try {
+            var json = JSON.parse(resText);
+            if (json && json.message) displayText = json.message;
+          } catch (err) {
+            // 回傳純文字時直接顯示 resText
+          }
+          msgDiv.querySelector('.text').innerText = displayText;
+        })
+        .catch(function (err) {
+          btn.disabled = false;
+          btn.innerText = '送出預約';
+          alert('提交失敗：' + (err && err.message ? err.message : err));
+        });
+    });
+  })();
+</script>
+{{ end }}

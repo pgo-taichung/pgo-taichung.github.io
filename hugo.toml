@@ -1,0 +1,51 @@
+baseURL = 'https://pgo-taichung.github.io/'
+locale = "zh-TW"
+title = 'PGO 臺中'
+
+[params]
+  description = "PGO 臺中｜羿嘉車業（臺中市北區山西路二段135號），提供 PGO 全車系介紹、主打優惠、線上預約試乘與智慧客服。"
+  og_image = "images/promo_banner_pc.webp"
+  ga4_id = ""
+
+# 自動生成符合 SEO 規範的 Sitemap
+[sitemap]
+  changefreq = "weekly"
+  filename = "sitemap.xml"
+  priority = 0.5
+
+
+# --- 導覽列選單（使用根目錄相對路徑即可） ---
+[[menu.main]]
+  name = "首頁"
+  url = "/"
+  weight = 1
+
+[[menu.main]]
+  name = "主打優惠"
+  url = "/promotions/"
+  weight = 2
+
+[[menu.main]]
+  name = "最新消息"
+  url = "/news/"
+  weight = 3
+
+[[menu.main]]
+  name = "車款介紹"
+  url = "/models/"
+  weight = 4
+
+[[menu.main]]
+  name = "智慧客服"
+  url = "/customer-service/"
+  weight = 6
+
+[[menu.main]]
+  name = "預約試乘"
+  url = "/booking/"
+  weight = 7
+
+[markup]
+  [markup.goldmark]
+    [markup.goldmark.renderer]
+      unsafe = true

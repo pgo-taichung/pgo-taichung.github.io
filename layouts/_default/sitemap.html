@@ -1,0 +1,552 @@
+{{ define "main" }}
+
+<style>
+    /* 整體外層容器（直接沿用 baseof.html 的全站深褐背景、字型與色系變數） */
+    .sitemap-page-wrapper,
+    .sitemap-page-wrapper *,
+    .sitemap-page-wrapper *::before,
+    .sitemap-page-wrapper *::after {
+        box-sizing: border-box;
+    }
+
+    .sitemap-page-wrapper {
+        font-family: var(--site-font, sans-serif);
+        background-color: var(--bg-primary, #240704);
+        color: var(--bg-secondary, #e9e6e5);
+        width: 100%;
+        min-height: 100vh;
+        text-align: left;
+    }
+
+    /* 1. 置頂標題區（無縫銜接 #240704） */
+    .sitemap-page-wrapper .sitemap-hero-section {
+        width: 100%;
+        background-color: transparent;
+        padding: 56px 16px 32px;
+        text-align: center;
+    }
+
+    .sitemap-page-wrapper .sitemap-hero-inner {
+        width: 100%;
+        max-width: 1024px;
+        margin: 0 auto;
+    }
+
+    .sitemap-page-wrapper .sitemap-page-title {
+        font-size: 40px;
+        font-weight: 900;
+        letter-spacing: 0.05em;
+        color: var(--text-main, #FFFFFF);
+        margin: 0 0 10px 0;
+        line-height: 1.25;
+        background: transparent;
+        border: none;
+        padding: 0;
+    }
+
+    .sitemap-page-wrapper .sitemap-page-subtitle {
+        color: #c9b7b7;
+        font-size: 16px;
+        font-weight: 400;
+        margin: 0;
+        line-height: 1.6;
+    }
+
+    /* 2. 主要內容容器 */
+    .sitemap-page-wrapper .sitemap-main-container {
+        width: 100%;
+        max-width: 1024px;
+        margin: 0 auto;
+        padding: 32px 20px 72px;
+    }
+
+    /* 上半部三欄分類網格（無方塊外框） */
+    .sitemap-page-wrapper .sitemap-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 40px 48px;
+    }
+
+    .sitemap-page-wrapper .sitemap-card {
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        padding: 0;
+        box-shadow: none;
+    }
+
+    .sitemap-page-wrapper .sitemap-card--full {
+        margin-top: 48px;
+    }
+
+    .sitemap-page-wrapper .sitemap-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 14px;
+        margin-bottom: 8px;
+        border-bottom: 1px solid rgba(233, 230, 229, 0.28);
+    }
+
+    .sitemap-page-wrapper .sitemap-card-title {
+        font-size: 20px;
+        font-weight: 700;
+        color: var(--text-main, #FFFFFF);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0;
+        line-height: 1.35;
+    }
+
+    .sitemap-page-wrapper .sitemap-card-dot {
+        width: 10px;
+        height: 10px;
+        background-color: var(--accent-color, #F03E46);
+        border-radius: 50%;
+        display: inline-block;
+        flex-shrink: 0;
+    }
+
+    .sitemap-page-wrapper .sitemap-count-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 5px 10px;
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1;
+        border-radius: 999px;
+        background-color: rgba(240, 62, 70, 0.2);
+        border: 1px solid rgba(240, 62, 70, 0.45);
+        color: var(--text-main, #FFFFFF);
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    /* 連結清單 */
+    .sitemap-page-wrapper .sitemap-link-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .sitemap-page-wrapper .sitemap-link-list--two-col {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        column-gap: 48px;
+    }
+
+    .sitemap-page-wrapper .sitemap-link-list li {
+        border-bottom: 1px solid rgba(233, 230, 229, 0.12);
+    }
+
+    .sitemap-page-wrapper .sitemap-link-list li:last-child {
+        border-bottom: none;
+    }
+
+    .sitemap-page-wrapper .sitemap-link {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 13px 6px;
+        color: var(--bg-secondary, #e9e6e5);
+        text-decoration: none;
+        font-size: 15px;
+        font-weight: 500;
+        line-height: 1.45;
+        border-radius: 8px;
+        transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .sitemap-page-wrapper .sitemap-link:hover {
+        background-color: rgba(255, 255, 255, 0.05);
+        color: var(--accent-color, #F03E46);
+    }
+
+    .sitemap-page-wrapper .sitemap-link-main {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .sitemap-page-wrapper .sitemap-date {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--neutral-gray, #999999);
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    .sitemap-page-wrapper .sitemap-post-title {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .sitemap-page-wrapper .sitemap-arrow {
+        color: var(--neutral-gray, #999999);
+        font-size: 14px;
+        flex-shrink: 0;
+        transition: color 0.2s ease, transform 0.2s ease;
+    }
+
+    .sitemap-page-wrapper .sitemap-link:hover .sitemap-arrow {
+        color: var(--accent-color, #F03E46);
+        transform: translateX(4px);
+    }
+
+    .sitemap-page-wrapper .sitemap-more-wrap {
+        margin-top: 16px;
+        padding-top: 14px;
+        border-top: 1px solid rgba(233, 230, 229, 0.16);
+        text-align: right;
+    }
+
+    .sitemap-page-wrapper .sitemap-more-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--accent-color, #F03E46);
+        text-decoration: none;
+        line-height: 1;
+        transition: color 0.2s ease;
+    }
+
+    .sitemap-page-wrapper .sitemap-more-link:hover {
+        color: var(--text-main, #FFFFFF);
+    }
+
+    /* 3. 底部引導區塊（去外框，改以頂部分隔線區隔） */
+    .sitemap-page-wrapper .sitemap-cta-box {
+        background: transparent;
+        border: none;
+        border-top: 1px solid rgba(233, 230, 229, 0.22);
+        border-radius: 0;
+        margin-top: 56px;
+        padding: 36px 0 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        flex-wrap: wrap;
+    }
+
+    .sitemap-page-wrapper .sitemap-cta-text h2 {
+        font-size: 19px;
+        font-weight: 700;
+        color: var(--text-main, #FFFFFF);
+        margin: 0 0 6px 0;
+        line-height: 1.4;
+    }
+
+    .sitemap-page-wrapper .sitemap-cta-text p {
+        font-size: 14px;
+        color: #c9b7b7;
+        margin: 0;
+        line-height: 1.5;
+    }
+
+    .sitemap-page-wrapper .sitemap-cta-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .sitemap-page-wrapper .sitemap-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 13px 22px;
+        border-radius: 10px;
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .sitemap-page-wrapper .sitemap-btn--primary {
+        background-color: var(--accent-color, #F03E46);
+        color: var(--text-main, #FFFFFF);
+        border: 1px solid var(--accent-color, #F03E46);
+    }
+
+    .sitemap-page-wrapper .sitemap-btn--primary:hover {
+        background-color: #d32f37;
+        border-color: #d32f37;
+    }
+
+    .sitemap-page-wrapper .sitemap-btn--secondary {
+        background-color: transparent;
+        color: var(--text-main, #FFFFFF);
+        border: 1px solid rgba(233, 230, 229, 0.45);
+    }
+
+    .sitemap-page-wrapper .sitemap-btn--secondary:hover {
+        border-color: var(--accent-color, #F03E46);
+        color: var(--accent-color, #F03E46);
+    }
+
+    /* 手機與平板響應式樣式 */
+    @media (max-width: 900px) {
+        .sitemap-page-wrapper .sitemap-grid {
+            grid-template-columns: repeat(2, 1fr);
+            gap: 36px 32px;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .sitemap-page-wrapper .sitemap-hero-section {
+            padding: 36px 16px 24px;
+        }
+        .sitemap-page-wrapper .sitemap-page-title {
+            font-size: 32px;
+        }
+        .sitemap-page-wrapper .sitemap-page-subtitle {
+            font-size: 15px;
+        }
+        .sitemap-page-wrapper .sitemap-main-container {
+            padding: 24px 20px 56px;
+        }
+        .sitemap-page-wrapper .sitemap-grid {
+            grid-template-columns: 1fr;
+            gap: 32px;
+        }
+        .sitemap-page-wrapper .sitemap-card--full {
+            margin-top: 36px;
+        }
+        .sitemap-page-wrapper .sitemap-link-list--two-col {
+            grid-template-columns: 1fr;
+        }
+        .sitemap-page-wrapper .sitemap-post-title {
+            white-space: normal;
+        }
+        .sitemap-page-wrapper .sitemap-cta-box {
+            margin-top: 40px;
+            padding-top: 28px;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        .sitemap-page-wrapper .sitemap-cta-actions {
+            width: 100%;
+        }
+        .sitemap-page-wrapper .sitemap-btn {
+            flex: 1;
+        }
+    }
+</style>
+
+{{- $modelsPage := site.GetPage "/models" -}}
+{{- $promoPage := site.GetPage "/promotions" -}}
+
+<div class="sitemap-page-wrapper">
+
+    <!-- 1. 置頂標題區 -->
+    <div class="sitemap-hero-section">
+        <div class="sitemap-hero-inner">
+            <h1 class="sitemap-page-title">
+                {{ .Title | default "網站地圖" }}
+            </h1>
+            <p class="sitemap-page-subtitle">
+                {{ .Params.subtitle | default "快速瀏覽 PGO 臺中｜羿嘉車業 全站頁面與最新內容" }}
+            </p>
+        </div>
+    </div>
+
+    <!-- 2. 主要分類清單區（無方塊外框） -->
+    <div class="sitemap-main-container">
+
+        <div class="sitemap-grid">
+
+            <!-- 分類一：主要服務與導覽 -->
+            <section class="sitemap-card">
+                <div class="sitemap-card-header">
+                    <h2 class="sitemap-card-title">
+                        <span class="sitemap-card-dot"></span>
+                        主要服務與導覽
+                    </h2>
+                </div>
+                <ul class="sitemap-link-list">
+                    <li>
+                        <a href="{{ site.Home.RelPermalink }}" class="sitemap-link">
+                            <span>首頁</span>
+                            <span class="sitemap-arrow" aria-hidden="true">→</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ "/promotions/" | relURL }}" class="sitemap-link">
+                            <span>主打優惠</span>
+                            <span class="sitemap-arrow" aria-hidden="true">→</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ "/booking/" | relURL }}" class="sitemap-link">
+                            <span>預約試乘</span>
+                            <span class="sitemap-arrow" aria-hidden="true">→</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ "/customer-service/" | relURL }}" class="sitemap-link">
+                            <span>智慧客服</span>
+                            <span class="sitemap-arrow" aria-hidden="true">→</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ site.Home.RelPermalink }}#contact" class="sitemap-link">
+                            <span>聯絡我們</span>
+                            <span class="sitemap-arrow" aria-hidden="true">→</span>
+                        </a>
+                    </li>
+                </ul>
+            </section>
+
+            <!-- 分類二：車款介紹（自動讀取 /models/ 頁面） -->
+            <section class="sitemap-card">
+                <div class="sitemap-card-header">
+                    <h2 class="sitemap-card-title">
+                        <span class="sitemap-card-dot"></span>
+                        車款介紹
+                    </h2>
+                </div>
+                {{- $models := slice -}}
+                {{- with $modelsPage -}}
+                    {{- $models = .RegularPagesRecursive.ByWeight -}}
+                {{- end -}}
+                {{- if $models -}}
+                <ul class="sitemap-link-list">
+                    {{- range $models }}
+                    <li>
+                        <a href="{{ .RelPermalink }}" class="sitemap-link">
+                            <span>{{ .Title }}</span>
+                            <span class="sitemap-arrow" aria-hidden="true">→</span>
+                        </a>
+                    </li>
+                    {{- end }}
+                </ul>
+                {{- else -}}
+                <ul class="sitemap-link-list">
+                    <li>
+                        <a href="{{ "/models/isavr/" | relURL }}" class="sitemap-link">
+                            <span>isavR 威力</span>
+                            <span class="sitemap-arrow" aria-hidden="true">→</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ "/models/spring/" | relURL }}" class="sitemap-link">
+                            <span>Spring</span>
+                            <span class="sitemap-arrow" aria-hidden="true">→</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ "/models/jbubu/" | relURL }}" class="sitemap-link">
+                            <span>J-bubu</span>
+                            <span class="sitemap-arrow" aria-hidden="true">→</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ "/models/tig/" | relURL }}" class="sitemap-link">
+                            <span>TIG</span>
+                            <span class="sitemap-arrow" aria-hidden="true">→</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ "/models/tigra/" | relURL }}" class="sitemap-link">
+                            <span>Tigra 250</span>
+                            <span class="sitemap-arrow" aria-hidden="true">→</span>
+                        </a>
+                    </li>
+                </ul>
+                {{- end -}}
+            </section>
+
+            <!-- 分類三：網站資訊與說明 -->
+            <section class="sitemap-card">
+                <div class="sitemap-card-header">
+                    <h2 class="sitemap-card-title">
+                        <span class="sitemap-card-dot"></span>
+                        網站資訊與說明
+                    </h2>
+                </div>
+                <ul class="sitemap-link-list">
+                    <li>
+                        <a href="{{ "/news/" | relURL }}" class="sitemap-link">
+                            <span>最新消息總覽</span>
+                            <span class="sitemap-arrow" aria-hidden="true">→</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ "/faq/" | relURL }}" class="sitemap-link">
+                            <span>常見問題 FAQ</span>
+                            <span class="sitemap-arrow" aria-hidden="true">→</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ "/privacy/" | relURL }}" class="sitemap-link">
+                            <span>隱私權保護政策</span>
+                            <span class="sitemap-arrow" aria-hidden="true">→</span>
+                        </a>
+                    </li>
+                </ul>
+            </section>
+
+        </div>
+
+        <!-- 選填區塊：若主打優惠底下有多篇獨立文章時自動顯示 -->
+        {{- with $promoPage -}}
+            {{- $promos := .RegularPagesRecursive.ByDate.Reverse -}}
+            {{- if $promos -}}
+            <section class="sitemap-card sitemap-card--full">
+                <div class="sitemap-card-header">
+                    <h2 class="sitemap-card-title">
+                        <span class="sitemap-card-dot"></span>
+                        主打優惠文章
+                    </h2>
+                    <span class="sitemap-count-badge">共 {{ len $promos }} 篇</span>
+                </div>
+                <ul class="sitemap-link-list sitemap-link-list--two-col">
+                    {{- range first 20 $promos }}
+                    <li>
+                        <a href="{{ .RelPermalink }}" class="sitemap-link">
+                            <span class="sitemap-link-main">
+                                {{- if not .Date.IsZero }}
+                                <span class="sitemap-date">{{ .Date.Format "2006-01-02" }}</span>
+                                {{- end }}
+                                <span class="sitemap-post-title">{{ .Title }}</span>
+                            </span>
+                            <span class="sitemap-arrow" aria-hidden="true">→</span>
+                        </a>
+                    </li>
+                    {{- end }}
+                </ul>
+                {{- if gt (len $promos) 20 }}
+                <div class="sitemap-more-wrap">
+                    <a href="{{ .RelPermalink }}" class="sitemap-more-link">查看全部 {{ len $promos }} 篇主打優惠 →</a>
+                </div>
+                {{- end }}
+            </section>
+            {{- end -}}
+        {{- end -}}
+
+        <!-- 3. 底部引導區塊 -->
+        <div class="sitemap-cta-box">
+            <div class="sitemap-cta-text">
+                <h2>找不到您要查看的資訊嗎？</h2>
+                <p>歡迎使用智慧客服即時查詢，或直接預約賞車試乘。</p>
+            </div>
+            <div class="sitemap-cta-actions">
+                <a href="{{ "/customer-service/" | relURL }}" class="sitemap-btn sitemap-btn--secondary">智慧客服</a>
+                <a href="{{ "/booking/" | relURL }}" class="sitemap-btn sitemap-btn--primary">預約試乘</a>
+            </div>
+        </div>
+
+    </div>
+</div>
+{{ end }}
