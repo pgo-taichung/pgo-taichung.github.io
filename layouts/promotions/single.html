@@ -109,60 +109,114 @@
         {{ range $sIndex, $series := $seriesList }}
             {{ if ne $series.enable false }}
             {{ $seriesAnchorId := printf "series-%v" ($series.id | default $sIndex) }}
+            {{/* 計算此系列啟用中的車款數量，大於 1 款才顯示左右三角形切換按鈕 */}}
+            {{ $enabledModelCount := 0 }}
+            {{ range $series.models }}
+                {{ if ne .enable false }}
+                    {{ $enabledModelCount = add $enabledModelCount 1 }}
+                {{ end }}
+            {{ end }}
+            {{ $seriesNavLabel := printf "%s 同系列車款切換" $series.name }}
+            {{ $prevModelLabel := printf "上一款 %s 車款" $series.name }}
+            {{ $nextModelLabel := printf "下一款 %s 車款" $series.name }}
+
             <section id="{{ $seriesAnchorId }}" class="promo-series-section">
 
-                <!-- 系列名稱元件：#f03e46 斜方型，字色白色 -->
+                <!-- 系列名稱元件：#f03e46 斜方型 + 下方同系列車款切換箭頭 -->
                 <div class="series-header-row">
                     <span class="series-skew-badge">
                         <span class="series-skew-label">{{ $series.name }}</span>
                     </span>
+
+                    {{ if gt $enabledModelCount 1 }}
+                    <div class="series-model-nav" role="group" aria-label="{{ $seriesNavLabel }}">
+                        <button type="button"
+                                class="series-model-arrow prev is-disabled"
+                                data-direction="-1"
+                                aria-label="{{ $prevModelLabel }}"
+                                disabled>
+                            <svg viewBox="0 0 14 16" width="16" height="18" aria-hidden="true" focusable="false">
+                                <path d="M13 1L2 8l11 7V1z" fill="currentColor"></path>
+                            </svg>
+                        </button>
+                        <button type="button"
+                                class="series-model-arrow next"
+                                data-direction="1"
+                                aria-label="{{ $nextModelLabel }}">
+                            <svg viewBox="0 0 14 16" width="16" height="18" aria-hidden="true" focusable="false">
+                                <path d="M1 1l11 7-11 7V1z" fill="currentColor"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    {{ end }}
                 </div>
 
-                <!-- 系列底下各車款優惠 -->
-                <div class="promo-models-list">
+                <!-- 系列底下各車款優惠（同系列一次顯示一款，透過上方箭頭切換） -->
+                <div class="promo-models-list" aria-live="polite">
+                    {{ $renderedModelIdx := 0 }}
                     {{ range $mIndex, $model := $series.models }}
                         {{ if ne $model.enable false }}
                         {{ $colors := $model.colors }}
+                        {{ $hasMultipleColors := gt (len $colors) 1 }}
+                        {{ $isFirstModel := eq $renderedModelIdx 0 }}
                         {{ $introUrl := $model.intro_url | default (printf "models/%s/" ($model.slug | default ($model.id | default ""))) }}
                         {{ $lineUrl := $model.line_url | default "https://lin.ee/vMcF4U9" }}
-                        <article class="model-promo-card">
+                        <article class="model-promo-card {{ if $isFirstModel }}is-active{{ end }}"
+                                 data-model-index="{{ $renderedModelIdx }}"
+                                 aria-hidden="{{ if $isFirstModel }}false{{ else }}true{{ end }}">
 
-                            <!-- 左邊：車色圖片 + 下方圓頭粗線指示器 + 按住滑動切換 -->
+                            <!-- 左邊：車色圖片（視覺層 + 原生 Scroll Snap 跟手滑動軌道）+ 下方圓頭粗線指示器 -->
                             <div class="model-card-left">
                                 <div class="color-slider-viewport">
-                                    {{ if $colors }}
-                                        {{ range $cIndex, $color := $colors }}
-                                            {{ $cImg := $.Resources.GetMatch $color.image }}
-                                            <div class="color-slide {{ if eq $cIndex 0 }}is-active{{ end }}" data-color-index="{{ $cIndex }}">
-                                                {{ if $cImg }}
-                                                    <img src="{{ $cImg.RelPermalink }}" alt="{{ $model.name }} - {{ $color.name | default $color.image }}" class="color-slide-img" draggable="false">
-                                                {{ else if $color.image }}
-                                                    <img src="{{ $color.image | relURL }}" alt="{{ $model.name }} - {{ $color.name | default $color.image }}" class="color-slide-img" draggable="false">
+                                    <!-- 視覺層：保持 overflow visible 避免放大車圖上下被裁切 -->
+                                    <div class="color-slides-stage">
+                                        {{ if $colors }}
+                                            {{ range $cIndex, $color := $colors }}
+                                                {{ $cImg := $.Resources.GetMatch $color.image }}
+                                                {{ $cAlt := printf "%s - %s" $model.name ($color.name | default $color.image) }}
+                                                <div class="color-slide {{ if eq $cIndex 0 }}is-active{{ end }}" data-color-index="{{ $cIndex }}">
+                                                    {{ if $cImg }}
+                                                        <img src="{{ $cImg.RelPermalink }}" alt="{{ $cAlt }}" class="color-slide-img" draggable="false">
+                                                    {{ else if $color.image }}
+                                                        <img src="{{ $color.image | relURL }}" alt="{{ $cAlt }}" class="color-slide-img" draggable="false">
+                                                    {{ else }}
+                                                        <div class="color-slide-placeholder">【車色圖：{{ $color.name }}】</div>
+                                                    {{ end }}
+                                                </div>
+                                            {{ end }}
+                                        {{ else }}
+                                            {{ $mImg := $.Resources.GetMatch (default "cover.webp" $model.cover_image) }}
+                                            <div class="color-slide is-active" data-color-index="0">
+                                                {{ if $mImg }}
+                                                    <img src="{{ $mImg.RelPermalink }}" alt="{{ $model.name }}" class="color-slide-img" draggable="false">
                                                 {{ else }}
-                                                    <div class="color-slide-placeholder">【車色圖：{{ $color.name }}】</div>
+                                                    <div class="color-slide-placeholder">【車款圖：{{ $model.cover_image | default "cover.webp" }}】</div>
                                                 {{ end }}
                                             </div>
                                         {{ end }}
-                                    {{ else }}
-                                        {{ $mImg := $.Resources.GetMatch (default "cover.webp" $model.cover_image) }}
-                                        <div class="color-slide is-active" data-color-index="0">
-                                            {{ if $mImg }}
-                                                <img src="{{ $mImg.RelPermalink }}" alt="{{ $model.name }}" class="color-slide-img" draggable="false">
-                                            {{ else }}
-                                                <div class="color-slide-placeholder">【車款圖：{{ $model.cover_image | default "cover.webp" }}】</div>
-                                            {{ end }}
-                                        </div>
+                                    </div>
+
+                                    <!-- 互動層：全透明原生 CSS Scroll Snap 水平捲動軌道（多於 1 色時啟用） -->
+                                    {{ if $hasMultipleColors }}
+                                    <div class="color-scroll-track" aria-hidden="true">
+                                        {{ range $cIndex, $color := $colors }}
+                                            <div class="color-scroll-snap-item"></div>
+                                        {{ end }}
+                                    </div>
                                     {{ end }}
                                 </div>
 
-                                <!-- 下方圓頭粗線指示器 -->
-                                {{ if gt (len $colors) 1 }}
+                                <!-- 下方圓頭粗線指示器（若想完全隱藏僅保留滑動，可刪除此區塊或設 display: none） -->
+                                {{ if $hasMultipleColors }}
                                 <div class="color-indicators" role="tablist" aria-label="{{ $model.name }} 車色切換">
                                     {{ range $cIndex, $color := $colors }}
+                                        {{ $colorLabel := $color.name | default (printf "車色 %d" (add $cIndex 1)) }}
                                         <button type="button"
+                                                role="tab"
+                                                aria-selected="{{ if eq $cIndex 0 }}true{{ else }}false{{ end }}"
                                                 class="color-indicator-bar {{ if eq $cIndex 0 }}is-active{{ end }}"
                                                 data-target-color="{{ $cIndex }}"
-                                                aria-label="{{ $color.name | default (printf "車色 %d" (add $cIndex 1)) }}">
+                                                aria-label="{{ $colorLabel }}">
                                         </button>
                                     {{ end }}
                                 </div>
@@ -198,6 +252,7 @@
                             </div>
 
                         </article>
+                        {{ $renderedModelIdx = add $renderedModelIdx 1 }}
                         {{ end }}
                     {{ end }}
                 </div>
@@ -223,7 +278,7 @@
     .promo-banner-section {
         position: relative;
         width: 100%;
-        height: calc(100vh - 110px); /*系列導覽列距離底部還有空隙：把 132px 調大（例如 140px、148px）*/
+        height: calc(100vh - 110px); /*系列導覽列距離底部還有空隙：把 110px 調大（例如 140px、148px）*/
         height: calc(100dvh - 110px);
         background-color: #240704;
         overflow: hidden;
@@ -366,26 +421,38 @@
     .promo-series-container {
         width: 100%;
         background-color: #FAF5F5;
-        padding: 64px 20px 140px;
+        padding: 28px 20px 96px;
         box-sizing: border-box;
+        /* 使用 clip 而非 hidden，避免手機滑動車色圖時產生水平捲軸且不影響上方導覽列 sticky */
+        overflow-x: clip;
     }
     .promo-series-section {
+        width: 100%;
         max-width: 1120px;
-        margin: 0 auto 140px;
-        padding-bottom: 64px;
-        scroll-margin-top: 165px;
+        min-height: calc(100vh - 140px);
+        min-height: calc(100dvh - 140px);
+        margin: 0 auto 72px;
+        padding-top: 12px;
+        padding-bottom: 24px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        scroll-margin-top: 148px;
     }
     .promo-series-section:last-child {
         margin-bottom: 0;
         padding-bottom: 0;
     }
 
-    /* 系列名稱 #f03e46 斜方型（置中，字體約 16px） */
+    /* 系列名稱 #f03e46 斜方型 + 下方左右三角形切換按鈕 */
     .series-header-row {
         display: flex;
+        flex-direction: column;
         align-items: center;
         justify-content: center;
-        margin-bottom: 36px;
+        gap: 10px; /* 控制「斜方標籤」與「左右三角形按鈕」之間的垂直間距 */
+        margin-bottom: 20px; /* 控制「箭頭區塊」與下方「車款優惠卡片」之間的距離 */
     }
     .series-skew-badge {
         display: inline-block;
@@ -403,24 +470,98 @@
         transform: skewX(16deg);
     }
 
-    /* 車款列表（無方框，車款間距放大讓單一車款佔滿畫面） */
+    /* 同系列車款切換三角形按鈕（預設紅色，停用／無上一款或下一款時灰色） */
+    .series-model-nav {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px; /* 搭配按鈕 padding，視覺上兩個三角形間距約 24px */
+    }
+    .series-model-arrow {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border: none;
+        background-color: transparent;
+        color: #f03e46;
+        cursor: pointer;
+        border-radius: 50%;
+        -webkit-tap-highlight-color: transparent;
+        transition: color 0.2s ease, transform 0.18s ease, opacity 0.2s ease;
+    }
+    .series-model-arrow svg {
+        display: block;
+        width: 16px;
+        height: 18px;
+    }
+    .series-model-arrow:hover:not(:disabled) {
+        color: #d62d35;
+        transform: scale(1.12);
+    }
+    .series-model-arrow:active:not(:disabled) {
+        transform: scale(0.94);
+    }
+    .series-model-arrow:focus-visible {
+        outline: 2px solid #f03e46;
+        outline-offset: 2px;
+    }
+    .series-model-arrow:disabled,
+    .series-model-arrow.is-disabled {
+        color: #ccc8c7;
+        cursor: default;
+        transform: none;
+    }
+
+    /* 車款切換容器（同系列一次只顯示一款 .is-active） */
     .promo-models-list {
         display: flex;
         flex-direction: column;
-        gap: 156px;
+        position: relative;
     }
     .model-promo-card {
-        display: flex;
+        display: none;
         flex-wrap: wrap;
         flex-direction: row;
-        align-items: stretch;
-        min-height: 540px;
+        align-items: center;
+        min-height: 400px;
         gap: 24px;
-        padding: 36px 0;
+        padding: 12px 0 20px;
         box-sizing: border-box;
     }
+    .model-promo-card.is-active {
+        display: flex;
+    }
+    .model-promo-card.is-enter-next {
+        animation: modelCardEnterNext 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .model-promo-card.is-enter-prev {
+        animation: modelCardEnterPrev 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes modelCardEnterNext {
+        from {
+            opacity: 0;
+            transform: translate3d(20px, 0, 0);
+        }
+        to {
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+        }
+    }
+    @keyframes modelCardEnterPrev {
+        from {
+            opacity: 0;
+            transform: translate3d(-20px, 0, 0);
+        }
+        to {
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+        }
+    }
 
-    /* 左邊車色輪播（下移使其比車款名稱位置更低，且車色圖再放大） */
+    /* 左邊車色輪播（對齊右欄整體高度，保持車色圖放大效果） */
     .model-card-left {
         width: 45%;
         flex-shrink: 0;
@@ -428,7 +569,7 @@
         flex-direction: column;
         align-items: center;
         gap: 18px; /*「車色圖」與「指示器」的間距*/
-        margin-top: 84px; 
+        margin-top: 0;
     }
     .color-slider-viewport {
         position: relative;
@@ -437,12 +578,17 @@
         border-radius: 12px;
         overflow: visible;
         background-color: transparent;
-        cursor: grab;
         user-select: none;
-        touch-action: pan-y;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
     }
-    .color-slider-viewport:active {
-        cursor: grabbing;
+    /* 視覺圖層容器：上下保留足夠空間避免 scale(1.14) 被裁切，左右略留 8% 讓靜止車款不裁切並保護右側文字區 */
+    .color-slides-stage {
+        position: absolute;
+        inset: 0;
+        overflow: visible;
+        pointer-events: none;
+        clip-path: inset(-20% -8% -20% -8%);
     }
     .color-slide {
         position: absolute;
@@ -453,12 +599,16 @@
         align-items: center;
         justify-content: center;
         opacity: 0;
+        visibility: hidden;
         pointer-events: none;
-        transition: opacity 0.3s ease;
+        transform: translate3d(0, 0, 0) scale(1);
+        transform-origin: center center;
+        will-change: transform, opacity;
+        backface-visibility: hidden;
     }
     .color-slide.is-active {
         opacity: 1;
-        pointer-events: auto;
+        visibility: visible;
     }
     .color-slide-img {
         width: 100%;
@@ -466,6 +616,8 @@
         object-fit: contain;
         transform: scale(1.14);
         pointer-events: none;
+        user-select: none;
+        -webkit-user-drag: none;
         display: block;
     }
     .color-slide-placeholder {
@@ -473,13 +625,53 @@
         color: #888888;
     }
 
+    /* 原生 CSS Scroll Snap 透明水平捲動軌道 */
+    .color-scroll-track {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        display: flex;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scroll-snap-type: x mandatory;
+        scroll-behavior: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-x: contain;
+        touch-action: pan-x pan-y;
+        scrollbar-width: none;
+        background-color: rgba(0, 0, 0, 0);
+        cursor: grab;
+        pointer-events: auto;
+    }
+    .color-scroll-track::-webkit-scrollbar {
+        display: none;
+    }
+    .color-scroll-track.is-dragging {
+        cursor: grabbing;
+        scroll-snap-type: none;
+    }
+    .color-scroll-track.is-programmatic-scroll {
+        scroll-snap-type: none;
+    }
+    .color-scroll-snap-item {
+        flex: 0 0 100%;
+        width: 100%;
+        min-width: 100%;
+        height: 100%;
+        scroll-snap-align: start;
+        scroll-snap-stop: always;
+        pointer-events: auto;
+    }
+
     /* 圓頭粗線指示器 */
     .color-indicators {
+        position: relative;
+        z-index: 6;
         display: flex;
         align-items: center;
         justify-content: center;
         gap: 10px;
-        margin-top: 12px; 
+        margin-top: 12px;
     }
     .color-indicator-bar {
         height: 8px;
@@ -499,14 +691,14 @@
         background-color: #240704;
     }
 
-    /* 右邊文字與優惠內容（放大、兩物件置中，並在優惠內容寬度內左右對齊） */
+    /* 右邊文字與優惠內容（放大、垂直置中對齊左側車圖） */
     .model-card-right {
         width: calc(55% - 24px);
         display: flex;
         flex-direction: column;
-        justify-content: flex-start;
+        justify-content: center;
         align-items: center;
-        min-height: calc(84px + 380px);
+        min-height: 0;
     }
     .model-text-align-group {
         display: flex;
@@ -546,7 +738,7 @@
         margin-top: 10px; /*控制兩個項目符號（*）之間的垂直距離（目前 10px）。*/
     }
 
-    /* 雙按鈕樣式（尺寸與字體再放大 2%，且往上移） */
+    /* 雙按鈕樣式 */
     .model-action-btns {
         display: flex;
         flex-wrap: wrap;
@@ -555,8 +747,8 @@
         gap: 20px; /*控制兩顆按鈕彼此之間的間距*/
     }
     .desktop-action-btns { /*按鈕列距離上方「優惠內容」的最基本保留間距*/
-        margin-top: 32px;  /* 貼齊右欄底部 */
-        padding-top: 8px; /* 與上方優惠內容的最小緩衝間距 */
+        margin-top: 40px;
+        padding-top: 4px;
     }
     .mobile-action-btns {
         display: none;
@@ -566,7 +758,7 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        padding: 10px 18px; /*調高／調矮： 改第一個數字；調寬／調窄： 改第二個數字*/
+        padding: 10px 20px; /*調高／調矮： 改第一個數字；調寬／調窄： 改第二個數字*/
         border-radius: 8px;
         font-size: 18px;
         font-weight: 500;
@@ -587,7 +779,7 @@
         transform: translateY(-1px);
     }
 
-    /* MD 專用固定樣式：hl（27px）與 ho（22px），同時相容 .hl-accent / .ho-accent */
+    /* MD 專用固定樣式：hl（30px）與 ho（22px），同時相容 .hl-accent / .ho-accent */
     .hl,
     .hl-accent,
     .model-promo-content .hl,
@@ -614,60 +806,149 @@
         font-size: 22px;
     }
 
+    /* 尊重系統減少動態偏好 */
+    @media (prefers-reduced-motion: reduce) {
+        .model-promo-card.is-enter-next,
+        .model-promo-card.is-enter-prev {
+            animation: none;
+        }
+    }
+
     /* 手機版響應式 */
     @media (max-width: 1024px) {
-    .promo-nav-bar {
-        top: 60px;
+        .promo-nav-bar {
+            top: 58px; /* 往上收 2px 避免主導覽列下方出現裂縫；若紅色標籤蓋到主導覽列，可將上方 .promo-nav-bar 的 z-index 調小（如 30） */
+        }
     }
-}
     @media (max-width: 768px) {
         .promo-banner-section {
-            height: calc(100vh - 108px); /*系列導覽列距離底部還有空隙：把 132px 調大（例如 140px、148px）。*/
+            height: calc(100vh - 108px); /* 調整首屏還沒捲動時系列導覽列離底部距離 */
             height: calc(100dvh - 108px);
         }
         .promo-nav-bar {
-            top: 60px; 
+            top: 58px; /* 兩處都要維持一致，避免被覆蓋回 60px */
         }
         .promo-tab-btn {
             font-size: 15px;
             padding: 12px 16px;
         }
         .promo-series-container {
-            padding: 36px 14px 80px;
+            padding: 12px 14px 48px;
         }
+        /* 點擊系列名稱後，讓整個系列（標籤＋箭頭＋車款名＋優惠＋車色圖＋雙按鈕）完整落在單一手機畫面內 */
         .promo-series-section {
-            scroll-margin-top: 148px;
+            min-height: calc(100vh - 106px);
+            min-height: calc(100dvh - 106px);
+            margin: 0 auto 48px;
+            padding-top: 20px;
+            padding-bottom: 20px;
+            justify-content: flex-start;
+            scroll-margin-top: 112px;
         }
         .series-header-row {
-            margin-bottom: 52px;
+            gap: 4px; /* 手機版「斜方標籤」與「左右三角形」垂直間距 */
+            margin-bottom: 8px; /* 手機版「箭頭」與下方「車款名稱」間距 */
         }
-        .promo-models-list {
-            gap: 110px;
+        .series-skew-badge {
+            font-size: 15px;
+            padding: 4px 16px;
+        }
+        .series-model-nav {
+            gap: 2px;
+        }
+        .series-model-arrow {
+            width: 32px;
+            height: 28px;
+        }
+        .series-model-arrow svg {
+            width: 13px;
+            height: 15px;
         }
         .model-promo-card {
             flex-direction: column;
             align-items: center;
             min-height: 0;
-            gap: 50px; /*控制右邊文字區塊（.model-card-right）與左邊車色圖（.model-card-left）之間的間距（目前 14px）。*/
-            padding: 8px 0;
+            gap: 12px; /* 控制手機版文字區塊、車色圖、按鈕區塊之間的垂直間距，避免按鈕被切掉 */
+            padding: 4px 0;
         }
         .model-card-right {
             order: 1;
             width: 100%;
             min-height: 0;
-            gap: 50px; /*控制右邊區塊內各子項目的垂直間距（目前 16px）。*/
         }
         .model-text-align-group {
             align-items: center;
             width: 100%;
         }
+        .model-card-title {
+            font-size: 38px;
+            line-height: 1.1;
+            text-align: center;
+            margin-bottom: 8px; /* 車款名稱與下方優惠文字的間距 */
+        }
+        .model-promo-content,
+        .model-promo-content p,
+        .model-promo-content li {
+            font-size: 16px;
+            line-height: 1.5;
+        }
+        .model-promo-content ul {
+            padding-left: 20px;
+            margin: 2px 0;
+        }
+        .model-promo-content li + li {
+            margin-top: 6px;
+        }
+        .hl,
+        .hl-accent,
+        .model-promo-content .hl,
+        .model-promo-content .hl-accent,
+        .model-promo-content p .hl,
+        .model-promo-content p .hl-accent,
+        .model-promo-content li .hl,
+        .model-promo-content li .hl-accent {
+            font-size: 22px;
+        }
+        .ho,
+        .ho-accent,
+        .model-promo-content .ho,
+        .model-promo-content .ho-accent,
+        .model-promo-content p .ho,
+        .model-promo-content p .ho-accent,
+        .model-promo-content li .ho,
+        .model-promo-content li .ho-accent {
+            font-size: 16px;
+        }
         .model-card-left {
             order: 2;
             width: 100%;
+            gap: 8px;
             margin-top: 0;
         }
+        /* 手機版依螢幕可視高度彈性縮放車色圖，確保小螢幕也能同時看到上方優惠與下方按鈕 */
+        .color-slider-viewport {
+            aspect-ratio: auto;
+            height: 230px;
+            height: clamp(195px, 34vh, 270px);
+            height: clamp(195px, 34dvh, 270px);
+        }
+        /* 手機版移除左右裁切，讓車色圖可滑順進出螢幕邊緣（由外層 overflow-x: clip 收邊） */
+        .color-slides-stage {
+            clip-path: none;
+        }
         .color-slide-img {
-            transform: scale(1.1);
+            transform: scale(1.06);
+        }
+        .color-indicators {
+            gap: 8px;
+            margin-top: 2px;
+        }
+        .color-indicator-bar {
+            height: 6px;
+            width: 12px;
+        }
+        .color-indicator-bar.is-active {
+            width: 24px;
         }
         .desktop-action-btns {
             display: none;
@@ -676,23 +957,21 @@
             order: 3;
             display: flex;
             width: 100%;
-            margin-top: 48px; /*控制按鈕列距離上方車色圖的距離*/
-            gap: 12px; /*控制兩顆按鈕彼此之間的間距*/
+            margin-top: 8px; /* 緊跟在車色圖下方，維持與示意圖相近的比例並留在首屏內 */
+            gap: 12px; /* 控制兩顆按鈕彼此之間的間距 */
         }
-        .model-card-title {
-            font-size: 50px;
-            text-align: center;
-            margin-bottom: 16px; /*車款名稱」與下方「優惠文字」的間距，想拉開或貼近就改這個值。*/
-        }
-        .series-skew-badge {
+        .model-btn-intro,
+        .model-btn-line {
             font-size: 16px;
-            padding: 5px 18px;
+            padding: 9px 18px;
         }
     }
 </style>
 
 <script>
     document.addEventListener('DOMContentLoaded', function() {
+        var prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
         /* 1. Banner 輪播（每 3 秒切換；僅 1 張時固定顯示並隱藏箭頭） */
         var bannerSection = document.getElementById('hero-banner-carousel');
         if (bannerSection) {
@@ -747,74 +1026,444 @@
             }
         }
 
-        /* 2. 車款車色切換：下方圓頭粗線指示器 + 按住照片左右滑動 */
+        /* 2. 車款車色切換：原生 CSS Scroll Snap + requestAnimationFrame 跟手同步（手機觸控 / 筆電觸控板 / 桌機滑鼠拖曳 / 指示器點擊） */
+        var cardSyncMap = new WeakMap();
         var modelCards = document.querySelectorAll('.model-promo-card');
+
         modelCards.forEach(function(card) {
             var slides = card.querySelectorAll('.color-slide');
             var indicators = card.querySelectorAll('.color-indicator-bar');
-            var viewport = card.querySelector('.color-slider-viewport');
-            if (slides.length <= 1) return;
+            var track = card.querySelector('.color-scroll-track');
+            if (slides.length <= 1 || !track) return;
 
             var currentColorIdx = 0;
+            var scrollRafId = null;
+            var animRafId = null;
 
-            function setColorSlide(targetIdx) {
-                currentColorIdx = (targetIdx + slides.length) % slides.length;
+            function getSlideWidth() {
+                var rect = track.getBoundingClientRect();
+                return rect.width > 0 ? rect.width : (track.clientWidth || 0);
+            }
+
+            function clampIdx(idx) {
+                return Math.max(0, Math.min(slides.length - 1, idx));
+            }
+
+            function updateActiveState(idx) {
+                if (idx === currentColorIdx) return;
+                currentColorIdx = idx;
                 slides.forEach(function(slide, i) {
                     slide.classList.toggle('is-active', i === currentColorIdx);
                 });
                 indicators.forEach(function(bar, i) {
-                    bar.classList.toggle('is-active', i === currentColorIdx);
+                    var isActive = (i === currentColorIdx);
+                    bar.classList.toggle('is-active', isActive);
+                    bar.setAttribute('aria-selected', isActive ? 'true' : 'false');
                 });
             }
 
+            function renderSlides() {
+                var w = getSlideWidth();
+                if (w <= 0) return;
+                var progress = track.scrollLeft / w;
+
+                for (var i = 0; i < slides.length; i++) {
+                    var slide = slides[i];
+                    var offset = i - progress;
+                    var absOffset = Math.abs(offset);
+
+                    if (absOffset > 1.25) {
+                        slide.style.opacity = '0';
+                        slide.style.visibility = 'hidden';
+                        slide.style.zIndex = '0';
+                    } else {
+                        var clampedDist = Math.min(absOffset, 1);
+                        var translateX = offset * 100;
+                        var scale = 1 - clampedDist * 0.08;
+                        var opacity = Math.max(0, Math.pow(1 - clampedDist, 1.35));
+                        var zIndex = Math.round((1.25 - Math.min(absOffset, 1.25)) * 100);
+
+                        slide.style.visibility = 'visible';
+                        slide.style.transform = 'translate3d(' + translateX.toFixed(3) + '%, 0, 0) scale(' + scale.toFixed(4) + ')';
+                        slide.style.opacity = opacity.toFixed(3);
+                        slide.style.zIndex = String(zIndex);
+                    }
+                }
+
+                updateActiveState(clampIdx(Math.round(progress)));
+            }
+
+            function scheduleRender() {
+                if (scrollRafId !== null) return;
+                scrollRafId = window.requestAnimationFrame(function() {
+                    scrollRafId = null;
+                    renderSlides();
+                });
+            }
+
+            function cancelProgrammaticScroll() {
+                if (animRafId !== null) {
+                    window.cancelAnimationFrame(animRafId);
+                    animRafId = null;
+                }
+                track.classList.remove('is-programmatic-scroll');
+            }
+
+            function smoothScrollToIndex(targetIdx) {
+                var clamped = clampIdx(targetIdx);
+                var w = getSlideWidth();
+                if (w <= 0) return;
+                var targetLeft = clamped * w;
+                var startLeft = track.scrollLeft;
+                var distance = targetLeft - startLeft;
+
+                cancelProgrammaticScroll();
+
+                if (Math.abs(distance) < 1 || prefersReducedMotion) {
+                    track.scrollLeft = targetLeft;
+                    renderSlides();
+                    return;
+                }
+
+                var slidesAway = Math.abs(distance) / w;
+                var duration = Math.min(460, Math.max(240, 220 + slidesAway * 90));
+                var startTime = performance.now();
+
+                track.classList.add('is-programmatic-scroll');
+
+                function step(now) {
+                    var elapsed = now - startTime;
+                    var t = Math.min(1, elapsed / duration);
+                    var eased = 1 - Math.pow(1 - t, 3);
+                    track.scrollLeft = startLeft + distance * eased;
+                    renderSlides();
+
+                    if (t < 1) {
+                        animRafId = window.requestAnimationFrame(step);
+                    } else {
+                        track.scrollLeft = targetLeft;
+                        animRafId = null;
+                        track.classList.remove('is-programmatic-scroll');
+                        renderSlides();
+                    }
+                }
+
+                animRafId = window.requestAnimationFrame(step);
+            }
+
+            /* 供同系列切換車款顯示時呼叫，確保寬度與目前車色位置即時重新對齊 */
+            function syncSlider() {
+                cancelProgrammaticScroll();
+                var w = getSlideWidth();
+                if (w <= 0) return;
+                track.classList.add('is-programmatic-scroll');
+                track.scrollLeft = currentColorIdx * w;
+                renderSlides();
+                window.requestAnimationFrame(function() {
+                    track.classList.remove('is-programmatic-scroll');
+                });
+            }
+
+            cardSyncMap.set(card, {
+                sync: syncSlider,
+                cancel: cancelProgrammaticScroll
+            });
+
+            /* 原生捲動同步（手機觸控 / 觸控板橫滑） */
+            track.addEventListener('scroll', scheduleRender, { passive: true });
+            track.addEventListener('touchstart', cancelProgrammaticScroll, { passive: true });
+            track.addEventListener('wheel', cancelProgrammaticScroll, { passive: true });
+
+            /* 指示器點擊切換 */
             indicators.forEach(function(bar) {
                 bar.addEventListener('click', function() {
                     var idx = parseInt(bar.getAttribute('data-target-color'), 10);
                     if (!isNaN(idx)) {
-                        setColorSlide(idx);
+                        smoothScrollToIndex(idx);
                     }
                 });
             });
 
-            if (viewport) {
-                var startX = 0;
-                var isDragging = false;
-                var swipeThreshold = 40;
+            /* 桌機滑鼠按住跟手拖曳（觸控裝置交給原生 CSS Scroll Snap，零衝突） */
+            var isMouseDragging = false;
+            var dragStartX = 0;
+            var dragStartScrollLeft = 0;
+            var dragStartIdx = 0;
+            var lastX = 0;
+            var lastTime = 0;
+            var velocity = 0;
 
-                viewport.addEventListener('pointerdown', function(e) {
-                    isDragging = true;
-                    startX = e.clientX;
-                });
+            track.addEventListener('pointerdown', function(e) {
+                if (e.pointerType !== 'mouse' || e.button !== 0) return;
+                var w = getSlideWidth();
+                if (w <= 0) return;
+                e.preventDefault();
+                cancelProgrammaticScroll();
 
-                viewport.addEventListener('pointerup', function(e) {
-                    if (!isDragging) return;
-                    isDragging = false;
-                    var deltaX = e.clientX - startX;
-                    if (Math.abs(deltaX) >= swipeThreshold) {
-                        if (deltaX < 0) {
-                            setColorSlide(currentColorIdx + 1);
-                        } else {
-                            setColorSlide(currentColorIdx - 1);
-                        }
+                isMouseDragging = true;
+                dragStartX = e.clientX;
+                dragStartScrollLeft = track.scrollLeft;
+                dragStartIdx = clampIdx(Math.round(dragStartScrollLeft / w));
+                lastX = e.clientX;
+                lastTime = performance.now();
+                velocity = 0;
+
+                track.classList.add('is-dragging');
+                try {
+                    track.setPointerCapture(e.pointerId);
+                } catch (err) {}
+            });
+
+            track.addEventListener('pointermove', function(e) {
+                if (!isMouseDragging) return;
+                var now = performance.now();
+                var dt = now - lastTime;
+                if (dt > 0) {
+                    velocity = (e.clientX - lastX) / dt;
+                    lastX = e.clientX;
+                    lastTime = now;
+                }
+                var deltaX = e.clientX - dragStartX;
+                track.scrollLeft = dragStartScrollLeft - deltaX;
+                scheduleRender();
+            });
+
+            function finishMouseDrag(e) {
+                if (!isMouseDragging) return;
+                isMouseDragging = false;
+                try {
+                    track.releasePointerCapture(e.pointerId);
+                } catch (err) {}
+                track.classList.remove('is-dragging');
+
+                var w = getSlideWidth();
+                if (w <= 0) return;
+                var targetIdx = clampIdx(Math.round(track.scrollLeft / w));
+                var movedX = e.clientX - dragStartX;
+                var isRecentFlick = (performance.now() - lastTime) < 80;
+                var dragThreshold = Math.min(45, w * 0.14);
+
+                if (targetIdx === dragStartIdx) {
+                    if (movedX < -dragThreshold || (isRecentFlick && velocity < -0.35)) {
+                        targetIdx = dragStartIdx + 1;
+                    } else if (movedX > dragThreshold || (isRecentFlick && velocity > 0.35)) {
+                        targetIdx = dragStartIdx - 1;
                     }
-                });
+                }
 
-                viewport.addEventListener('pointercancel', function() {
-                    isDragging = false;
-                });
+                smoothScrollToIndex(clampIdx(targetIdx));
             }
+
+            track.addEventListener('pointerup', finishMouseDrag);
+            track.addEventListener('pointercancel', finishMouseDrag);
+
+            /* 視窗縮放 / 手機轉向時重新對齊目前車色（隱藏時略過） */
+            function handleResize() {
+                if (isMouseDragging || animRafId !== null) return;
+                var w = getSlideWidth();
+                if (w <= 0) return;
+                track.scrollLeft = currentColorIdx * w;
+                renderSlides();
+            }
+
+            if (typeof window.ResizeObserver === 'function') {
+                var resizeObserver = new ResizeObserver(handleResize);
+                resizeObserver.observe(track);
+            } else {
+                window.addEventListener('resize', handleResize);
+            }
+
+            /* 初始狀態對齊（僅對當前顯示車款生效） */
+            renderSlides();
         });
 
-        /* 3. 主打優惠導覽列 active 狀態 */
-        var tabs = document.querySelectorAll('.promo-tab-btn');
-        if (tabs.length > 0) {
-            tabs[0].classList.add('active');
-            tabs.forEach(function(tab) {
-                tab.addEventListener('click', function() {
-                    tabs.forEach(function(t) { t.classList.remove('active'); });
-                    this.classList.add('active');
+        /* 3. 同系列車款切換：點擊斜方標籤下方的左右三角形，切換同一區塊內的車款優惠與車色 */
+        var seriesSections = document.querySelectorAll('.promo-series-section');
+        seriesSections.forEach(function(section) {
+            var cards = section.querySelectorAll('.model-promo-card');
+            var prevBtn = section.querySelector('.series-model-arrow.prev');
+            var nextBtn = section.querySelector('.series-model-arrow.next');
+            if (cards.length <= 1 || !prevBtn || !nextBtn) return;
+
+            var currentModelIdx = 0;
+
+            function updateArrowStates() {
+                var atStart = (currentModelIdx <= 0);
+                var atEnd = (currentModelIdx >= cards.length - 1);
+
+                prevBtn.disabled = atStart;
+                prevBtn.classList.toggle('is-disabled', atStart);
+                nextBtn.disabled = atEnd;
+                nextBtn.classList.toggle('is-disabled', atEnd);
+            }
+
+            function clearEnterAnimation(card) {
+                card.classList.remove('is-enter-next', 'is-enter-prev');
+            }
+
+            cards.forEach(function(card) {
+                card.addEventListener('animationend', function() {
+                    clearEnterAnimation(card);
                 });
             });
+
+            function showModel(targetIdx) {
+                var nextIdx = Math.max(0, Math.min(cards.length - 1, targetIdx));
+                if (nextIdx === currentModelIdx) return;
+
+                var direction = nextIdx > currentModelIdx ? 'next' : 'prev';
+                var prevCard = cards[currentModelIdx];
+                var nextCard = cards[nextIdx];
+
+                /* 先中止舊車款的車色滾動動畫並隱藏 */
+                var prevCtrl = cardSyncMap.get(prevCard);
+                if (prevCtrl) prevCtrl.cancel();
+                clearEnterAnimation(prevCard);
+                prevCard.classList.remove('is-active');
+                prevCard.setAttribute('aria-hidden', 'true');
+
+                /* 顯示新車款並加上方向滑入動畫 */
+                currentModelIdx = nextIdx;
+                clearEnterAnimation(nextCard);
+                nextCard.classList.add('is-active');
+                nextCard.setAttribute('aria-hidden', 'false');
+                if (!prefersReducedMotion) {
+                    void nextCard.offsetWidth;
+                    nextCard.classList.add(direction === 'next' ? 'is-enter-next' : 'is-enter-prev');
+                }
+
+                /* 重新量測並對齊新車款的車色滑動軌道 */
+                var nextCtrl = cardSyncMap.get(nextCard);
+                if (nextCtrl) {
+                    nextCtrl.sync();
+                }
+
+                updateArrowStates();
+            }
+
+            prevBtn.addEventListener('click', function() {
+                showModel(currentModelIdx - 1);
+            });
+
+            nextBtn.addEventListener('click', function() {
+                showModel(currentModelIdx + 1);
+            });
+
+            updateArrowStates();
+        });
+
+        /* 4. 主打優惠導覽列：動態計算貼齊高度、點擊平滑捲動到完整系列畫面與滑動同步高亮 */
+        var promoNav = document.getElementById('promo-nav');
+        var promoNavInner = promoNav ? promoNav.querySelector('.promo-nav-inner') : null;
+        var tabs = document.querySelectorAll('.promo-tab-btn');
+        var tabScrollLockUntil = 0;
+        var scrollSpyRafId = null;
+
+        function getPromoNavOffset() {
+            if (!promoNav) return 0;
+            var computedTop = parseFloat(window.getComputedStyle(promoNav).top) || 0;
+            var navHeight = promoNav.getBoundingClientRect().height || promoNav.offsetHeight || 0;
+            return computedTop + navHeight;
+        }
+
+        function centerActiveTab(tab) {
+            if (!promoNavInner || !tab) return;
+            if (promoNavInner.scrollWidth <= promoNavInner.clientWidth) return;
+            var targetLeft = tab.offsetLeft - (promoNavInner.clientWidth - tab.offsetWidth) / 2;
+            promoNavInner.scrollTo({
+                left: Math.max(0, targetLeft),
+                behavior: prefersReducedMotion ? 'auto' : 'smooth'
+            });
+        }
+
+        var lastActiveTabId = null;
+
+        function setActiveTabById(targetId) {
+            if (targetId === lastActiveTabId) return;
+            lastActiveTabId = targetId;
+            tabs.forEach(function(tab) {
+                var isMatch = (tab.getAttribute('data-target') === targetId);
+                tab.classList.toggle('active', isMatch);
+                if (isMatch) {
+                    centerActiveTab(tab);
+                }
+            });
+        }
+
+        function scrollToSeriesSection(targetId, useSmooth) {
+            var targetSection = document.getElementById(targetId);
+            if (!targetSection) return;
+            var isMobile = window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
+            var extraGap = isMobile ? 6 : 16;
+            var rect = targetSection.getBoundingClientRect();
+            var targetY = Math.max(0, Math.round(rect.top + window.pageYOffset - getPromoNavOffset() - extraGap));
+
+            tabScrollLockUntil = performance.now() + (useSmooth ? 750 : 120);
+            setActiveTabById(targetId);
+
+            window.scrollTo({
+                top: targetY,
+                behavior: (useSmooth && !prefersReducedMotion) ? 'smooth' : 'auto'
+            });
+        }
+
+        if (tabs.length > 0) {
+            tabs[0].classList.add('active');
+            lastActiveTabId = tabs[0].getAttribute('data-target');
+
+            tabs.forEach(function(tab) {
+                tab.addEventListener('click', function(e) {
+                    var targetId = this.getAttribute('data-target');
+                    if (!targetId) {
+                        var href = this.getAttribute('href') || '';
+                        if (href.charAt(0) === '#') {
+                            targetId = href.slice(1);
+                        }
+                    }
+                    var targetSection = targetId ? document.getElementById(targetId) : null;
+                    if (!targetSection) return;
+
+                    e.preventDefault();
+                    scrollToSeriesSection(targetId, true);
+
+                    if (window.history && typeof window.history.replaceState === 'function') {
+                        window.history.replaceState(null, '', '#' + targetId);
+                    }
+                });
+            });
+
+            /* 頁面直接透過 #series-xxx 開啟時，等版面就緒後自動對齊到導覽列下方 */
+            if (window.location.hash && window.location.hash.length > 1) {
+                var initialId = decodeURIComponent(window.location.hash.slice(1));
+                if (document.getElementById(initialId)) {
+                    window.setTimeout(function() {
+                        scrollToSeriesSection(initialId, false);
+                    }, 50);
+                }
+            }
+
+            /* 捲動頁面時自動同步高亮目前所在的系列標籤 */
+            function updateActiveTabOnScroll() {
+                if (performance.now() < tabScrollLockUntil || seriesSections.length === 0) return;
+                var probeY = getPromoNavOffset() + 80;
+                var currentId = seriesSections[0].id;
+
+                for (var i = 0; i < seriesSections.length; i++) {
+                    var secRect = seriesSections[i].getBoundingClientRect();
+                    if (secRect.top <= probeY) {
+                        currentId = seriesSections[i].id;
+                    }
+                }
+                setActiveTabById(currentId);
+            }
+
+            window.addEventListener('scroll', function() {
+                if (scrollSpyRafId !== null) return;
+                scrollSpyRafId = window.requestAnimationFrame(function() {
+                    scrollSpyRafId = null;
+                    updateActiveTabOnScroll();
+                });
+            }, { passive: true });
         }
     });
 </script>

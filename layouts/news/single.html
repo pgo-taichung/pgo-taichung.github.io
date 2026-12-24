@@ -534,8 +534,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (!listView || !detailView || !newsGrid) return;
 
-    const postsMap = new Map(); // Key: Blogger 文章唯一 ID
-    const dateMap = new Map();  // Key: YYYY-MM-DD（相容舊網址）
+    const postsMap = new Map();   // Key: Blogger 文章唯一 ID（相容舊網址 ?post=）
+    const dateMap = new Map();    // Key: YYYY-MM-DD（同日多篇依序為 YYYY-MM-DD-2、YYYY-MM-DD-3）
+    const dateCounts = new Map(); // 記錄各發布日期的文章數量，避免同日發文網址撞號
 
     // 將 Blogger 縮圖網址升級為高解析度 s1600
     function toHighResImage(url) {
@@ -590,21 +591,30 @@ document.addEventListener('DOMContentLoaded', function () {
 
             const title = (entry.title && entry.title.$t) ? entry.title.$t : '';
             const publishedRaw = (entry.published && entry.published.$t) ? entry.published.$t : '';
-            const published = publishedRaw ? publishedRaw.split('T')[0] : '';
+            const published = publishedRaw ? publishedRaw.split('T')[0].trim() : '';
             const fullContent = (entry.content && entry.content.$t)
                 ? entry.content.$t
                 : ((entry.summary && entry.summary.$t) ? entry.summary.$t : '');
+
+            // 產生網址用日期參數：單篇為 YYYY-MM-DD；同日第 2 篇起自動加上 -2、-3...
+            let dateKey = '';
+            if (published) {
+                const count = (dateCounts.get(published) || 0) + 1;
+                dateCounts.set(published, count);
+                dateKey = count === 1 ? published : (published + '-' + count);
+            }
 
             const postData = {
                 id: postId,
                 title: title,
                 date: published,
+                dateKey: dateKey,
                 content: fullContent
             };
 
             postsMap.set(postId, postData);
-            if (published && !dateMap.has(published)) {
-                dateMap.set(published, postData);
+            if (dateKey && !dateMap.has(dateKey)) {
+                dateMap.set(dateKey, postData);
             }
 
             // 圖片解析
@@ -722,8 +732,10 @@ document.addEventListener('DOMContentLoaded', function () {
         detailView.classList.remove('is-hidden');
 
         if (updateHistory) {
-            const newUrl = window.location.pathname + '?post=' + encodeURIComponent(post.id);
-            history.pushState({ post: post.id }, '', newUrl);
+            const newUrl = post.dateKey
+                ? (window.location.pathname + '?date=' + encodeURIComponent(post.dateKey))
+                : (window.location.pathname + '?post=' + encodeURIComponent(post.id));
+            history.pushState({ date: post.dateKey, post: post.id }, '', newUrl);
         }
 
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -747,23 +759,27 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // 檢查 URL 參數（優先支援 ?post=文章ID，並相容舊的 ?date=日期）
+    // 檢查 URL 參數（優先支援 ?date=發布日期，並相容舊的 ?post=文章ID）
     function checkUrlAndRender() {
         const urlParams = new URLSearchParams(window.location.search);
-        const postParam = urlParams.get('post');
         const dateParam = urlParams.get('date');
+        const postParam = urlParams.get('post');
 
-        if (postParam && postsMap.has(postParam)) {
-            openPostDetail(postsMap.get(postParam), false);
-        } else if (dateParam && dateMap.has(dateParam)) {
+        if (dateParam && dateMap.has(dateParam)) {
             openPostDetail(dateMap.get(dateParam), false);
+        } else if (postParam && postsMap.has(postParam)) {
+            openPostDetail(postsMap.get(postParam), false);
         } else {
             showListView(false);
         }
     }
 
-    window.addEventListener('popstate', function () {
-        checkUrlAndRender();
+    window.addEventListener('popstate', function (e) {
+        if (e.state && e.state.post && postsMap.has(e.state.post)) {
+            openPostDetail(postsMap.get(e.state.post), false);
+        } else {
+            checkUrlAndRender();
+        }
     });
 
     // 即時關鍵字搜尋
