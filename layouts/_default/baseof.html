@@ -57,10 +57,17 @@
   <link rel="icon" href="{{ "/favicon.ico" | relURL }}" type="image/x-icon">
   <link rel="shortcut icon" href="{{ "/favicon.ico" | relURL }}" type="image/x-icon">
 
+  {{- /* 首頁主視覺橫幅預載（加速 LCP，避免內頁浪費頻寬） */ -}}
+  {{- if .IsHome -}}
+    {{- $pcImgName := .Params.promo_image_desktop | default "promo_banner_pc.webp" -}}
+    {{- $mbImgName := .Params.promo_image_mobile | default "promo_banner_mb.webp" -}}
+    <link rel="preload" as="image" href="{{ (printf "/images/%s" $mbImgName) | relURL }}" media="(max-width: 767.98px)" fetchpriority="high">
+    <link rel="preload" as="image" href="{{ (printf "/images/%s" $pcImgName) | relURL }}" media="(min-width: 768px)" fetchpriority="high">
+  {{- end -}}
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Anybody:wght@400;500;700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-  
+  <link href="https://fonts.googleapis.com/css2?family=Anybody:wght@400;700;900&display=optional" rel="stylesheet">
   {{- /* 4. JSON-LD 結構化資料 */ -}}
   {{ partial "seo-schema.html" . }}
 
@@ -85,7 +92,7 @@
       --text-dark: #000000;
       --accent-color: #F03E46;
       --neutral-gray: #999999;
-      --site-font: 'Anybody', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      --site-font: 'Anybody', -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Noto Sans CJK TC', 'Microsoft JhengHei', sans-serif;
     }
 
     * {
@@ -569,15 +576,16 @@
 
   <script>
     document.addEventListener("DOMContentLoaded", function () {
-      window.addEventListener("scroll", function () {
-        const navbar = document.getElementById("navbar");
-        if (!navbar) return;
-        if (window.scrollY > 20) {
-          navbar.classList.add("scrolled");
-        } else {
-          navbar.classList.remove("scrolled");
-        }
-      });
+      const navbar = document.getElementById("navbar");
+      if (navbar) {
+        window.addEventListener("scroll", function () {
+          if (window.scrollY > 20) {
+            navbar.classList.add("scrolled");
+          } else {
+            navbar.classList.remove("scrolled");
+          }
+        }, { passive: true });
+      }
 
       const menuToggle = document.getElementById("menu-toggle");
       const mobileMenu = document.getElementById("mobile-menu");

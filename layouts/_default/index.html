@@ -1,144 +1,4 @@
 {{ define "main" }}
-{{ $homeData := site.Home }}
-{{ $homePage := site.GetPage "/home" }}
-
-<!-- ========================================== -->
-<!-- 區塊 1：首頁主視覺 (Hero Banner) -->
-<!-- ========================================== -->
-<section id="hero-banner" class="hero-section">
-  {{ if $homeData }}
-    {{ $pcImgName := $homeData.Params.promo_image_desktop | default "promo_banner_pc.webp" }}
-    {{ $mbImgName := $homeData.Params.promo_image_mobile | default "promo_banner_mb.webp" }}
-
-    {{ $pcUrl := (printf "/images/%s" $pcImgName) | relURL }}
-    {{ $mbUrl := (printf "/images/%s" $mbImgName) | relURL }}
-    {{ $promoLink := $homeData.Params.promo_link | default "/promotions/" }}
-
-    <div class="hero-banner-inner">
-      <a href="{{ $promoLink | relURL }}" class="hero-banner-link">
-        <picture class="hero-picture">
-          <source media="(min-width: 768px)" srcset="{{ $pcUrl }}">
-          <img src="{{ $mbUrl }}" alt="PGO 主打優惠" class="banner-img">
-        </picture>
-      </a>
-    </div>
-  {{ end }}
-</section>
-
-<!-- ========================================== -->
-<!-- 區塊 2：品牌介紹文字區塊（照原本設計，隨頁面自然滾動） -->
-<!-- ========================================== -->
-<section id="brand-intro" class="brand-intro-section">
-  <div class="brand-text-line brand-line-1">
-    連續<span class="highlight">二十二年</span>榮獲經濟部<span class="highlight">臺灣精品獎</span>榮耀
-  </div>
-  <div class="brand-text-line brand-line-2">
-    <span class="highlight">PGO</span>是您最聰明的首選
-  </div>
-</section>
-
-<!-- ========================================== -->
-<!-- 區塊 3：品牌介紹影片區塊（位於文字下方，完整呈現後黏住，由車款介紹區塊覆蓋） -->
-<!-- ========================================== -->
-<section id="brand-video" class="video-section">
-  {{ $videoId := "" }}
-  {{ if and $homeData $homeData.Params.youtube_video_id }}
-    {{ $videoId = $homeData.Params.youtube_video_id }}
-  {{ else if and $homePage $homePage.Params.youtube_video_id }}
-    {{ $videoId = $homePage.Params.youtube_video_id }}
-  {{ end }}
-
-  {{ if $videoId }}
-  <div class="video-container">
-    <iframe src="https://www.youtube.com/embed/{{ $videoId }}" title="PGO 品牌介紹影片" frameborder="0" allowfullscreen></iframe>
-  </div>
-  {{ end }}
-</section>
-
-<!-- ========================================== -->
-<!-- 區塊 4：車款介紹區塊（依 index.md 清單直接垂直展開，往上覆蓋影片區塊） -->
-<!-- ========================================== -->
-<section id="models-showcase" class="models-section">
-  <div class="section-title-wrapper">
-    <h2 class="section-title">車款介紹</h2>
-    <div class="title-underline"></div>
-  </div>
-
-  <div class="models-full-content">
-    <div class="models-container">
-      {{ $models := slice }}
-      {{ if .Params.featured_models }}
-        {{ $models = .Params.featured_models }}
-      {{ else if and $homePage $homePage.Params.featured_models }}
-        {{ $models = $homePage.Params.featured_models }}
-      {{ else if and $homeData $homeData.Params.featured_models }}
-        {{ $models = $homeData.Params.featured_models }}
-      {{ end }}
-
-      {{ if $models }}
-        {{ range $idx, $model := $models }}
-          {{ $panelKey := $model.id | default (printf "idx-%d" $idx) }}
-          {{ $imgTargetId := printf "expanded-img-%s" $panelKey }}
-          <div id="model-item-{{ $panelKey }}" class="model-content-box model-list-item">
-            <h3 class="model-name">{{ $model.name }}</h3>
-            <p class="model-desc">{{ $model.description }}</p>
-
-            <div class="gallery-wrapper">
-              <div class="thumbnails">
-                {{ range $tIdx, $thumbPath := $model.thumbnails }}
-                  {{ $imgSrc := (printf "/images/%s" $thumbPath) | relURL }}
-                  <div class="thumb-box">
-                    <img src="{{ $imgSrc }}"
-                         alt="{{ $model.name }} 縮圖 {{ add $tIdx 1 }}"
-                         class="thumb-item {{ if eq $tIdx 0 }}active{{ end }}"
-                         data-main-target="{{ $imgTargetId }}"
-                         onclick="switchModelImage(this)">
-                  </div>
-                {{ end }}
-              </div>
-
-              <div class="main-preview">
-                {{ $mainSrc := (printf "/images/%s" $model.main_image) | relURL }}
-                <img id="{{ $imgTargetId }}" src="{{ $mainSrc }}" alt="{{ $model.name }} 主圖">
-              </div>
-            </div>
-
-            <div class="btn-wrapper">
-              <a href="{{ $model.link | relURL }}" class="btn-more">了解更多</a>
-            </div>
-          </div>
-        {{ end }}
-      {{ else }}
-        <p class="model-desc">尚未設定車款清單（featured_models）。</p>
-      {{ end }}
-    </div>
-  </div>
-</section>
-
-<script>
-  function switchModelImage(thumbEl) {
-    const mainId = thumbEl.getAttribute("data-main-target");
-    const mainImg = mainId ? document.getElementById(mainId) : null;
-    if (!mainImg) return;
-
-    mainImg.src = thumbEl.src;
-    mainImg.alt = thumbEl.alt;
-
-    const galleryEl = thumbEl.closest(".gallery-wrapper");
-    if (galleryEl) {
-      galleryEl.querySelectorAll(".thumb-item").forEach(function (item) {
-        item.classList.remove("active");
-      });
-    }
-    thumbEl.classList.add("active");
-  }
-</script>
-
-<!-- ========================================== -->
-<!-- 區塊 5：聯絡我們 / 直接讀取 contact.html 局部模板 -->
-<!-- ========================================== -->
-{{ partial "contact.html" . }}
-
 <style>
   .hero-section {
     width: 100%;
@@ -448,4 +308,146 @@
     }
   }
 </style>
+
+{{ $homeData := site.Home }}
+{{ $homePage := site.GetPage "/home" }}
+
+<!-- ========================================== -->
+<!-- 區塊 1：首頁主視覺 (Hero Banner) -->
+<!-- ========================================== -->
+<section id="hero-banner" class="hero-section">
+  {{ if $homeData }}
+    {{ $pcImgName := $homeData.Params.promo_image_desktop | default "promo_banner_pc.webp" }}
+    {{ $mbImgName := $homeData.Params.promo_image_mobile | default "promo_banner_mb.webp" }}
+
+    {{ $pcUrl := (printf "/images/%s" $pcImgName) | relURL }}
+    {{ $mbUrl := (printf "/images/%s" $mbImgName) | relURL }}
+    {{ $promoLink := $homeData.Params.promo_link | default "/promotions/" }}
+
+    <div class="hero-banner-inner">
+      <a href="{{ $promoLink | relURL }}" class="hero-banner-link">
+        <picture class="hero-picture">
+          <source media="(min-width: 768px)" srcset="{{ $pcUrl }}">
+          <img src="{{ $mbUrl }}" alt="PGO 主打優惠" class="banner-img" width="1080" height="1920" loading="eager" fetchpriority="high" decoding="sync">
+        </picture>
+      </a>
+    </div>
+  {{ end }}
+</section>
+
+<!-- ========================================== -->
+<!-- 區塊 2：品牌介紹文字區塊（照原本設計，隨頁面自然滾動） -->
+<!-- ========================================== -->
+<section id="brand-intro" class="brand-intro-section">
+  <div class="brand-text-line brand-line-1">
+    連續<span class="highlight">二十二年</span>榮獲經濟部<span class="highlight">臺灣精品獎</span>榮耀
+  </div>
+  <div class="brand-text-line brand-line-2">
+    <span class="highlight">PGO</span>是您最聰明的首選
+  </div>
+</section>
+
+<!-- ========================================== -->
+<!-- 區塊 3：品牌介紹影片區塊（位於文字下方，完整呈現後黏住，由車款介紹區塊覆蓋） -->
+<!-- ========================================== -->
+<section id="brand-video" class="video-section">
+  {{ $videoId := "" }}
+  {{ if and $homeData $homeData.Params.youtube_video_id }}
+    {{ $videoId = $homeData.Params.youtube_video_id }}
+  {{ else if and $homePage $homePage.Params.youtube_video_id }}
+    {{ $videoId = $homePage.Params.youtube_video_id }}
+  {{ end }}
+
+  {{ if $videoId }}
+  <div class="video-container">
+    <iframe src="https://www.youtube.com/embed/{{ $videoId }}" title="PGO 品牌介紹影片" frameborder="0" loading="lazy" allowfullscreen></iframe>
+  </div>
+  {{ end }}
+</section>
+
+<!-- ========================================== -->
+<!-- 區塊 4：車款介紹區塊（依 index.md 清單直接垂直展開，往上覆蓋影片區塊） -->
+<!-- ========================================== -->
+<section id="models-showcase" class="models-section">
+  <div class="section-title-wrapper">
+    <h2 class="section-title">車款介紹</h2>
+    <div class="title-underline"></div>
+  </div>
+
+  <div class="models-full-content">
+    <div class="models-container">
+      {{ $models := slice }}
+      {{ if .Params.featured_models }}
+        {{ $models = .Params.featured_models }}
+      {{ else if and $homePage $homePage.Params.featured_models }}
+        {{ $models = $homePage.Params.featured_models }}
+      {{ else if and $homeData $homeData.Params.featured_models }}
+        {{ $models = $homeData.Params.featured_models }}
+      {{ end }}
+
+      {{ if $models }}
+        {{ range $idx, $model := $models }}
+          {{ $panelKey := $model.id | default (printf "idx-%d" $idx) }}
+          {{ $imgTargetId := printf "expanded-img-%s" $panelKey }}
+          <div id="model-item-{{ $panelKey }}" class="model-content-box model-list-item">
+            <h3 class="model-name">{{ $model.name }}</h3>
+            <p class="model-desc">{{ $model.description }}</p>
+
+            <div class="gallery-wrapper">
+              <div class="thumbnails">
+                {{ range $tIdx, $thumbPath := $model.thumbnails }}
+                  {{ $imgSrc := (printf "/images/%s" $thumbPath) | relURL }}
+                  <div class="thumb-box">
+                    <img src="{{ $imgSrc }}"
+                         alt="{{ $model.name }} 縮圖 {{ add $tIdx 1 }}"
+                         class="thumb-item {{ if eq $tIdx 0 }}active{{ end }}"
+                         data-main-target="{{ $imgTargetId }}"
+                         loading="lazy"
+                         decoding="async"
+                         onclick="switchModelImage(this)">
+                  </div>
+                {{ end }}
+              </div>
+
+              <div class="main-preview">
+                {{ $mainSrc := (printf "/images/%s" $model.main_image) | relURL }}
+                <img id="{{ $imgTargetId }}" src="{{ $mainSrc }}" alt="{{ $model.name }} 主圖" loading="lazy" decoding="async">
+              </div>
+            </div>
+
+            <div class="btn-wrapper">
+              <a href="{{ $model.link | relURL }}" class="btn-more">了解更多</a>
+            </div>
+          </div>
+        {{ end }}
+      {{ else }}
+        <p class="model-desc">尚未設定車款清單（featured_models）。</p>
+      {{ end }}
+    </div>
+  </div>
+</section>
+
+<script>
+  function switchModelImage(thumbEl) {
+    const mainId = thumbEl.getAttribute("data-main-target");
+    const mainImg = mainId ? document.getElementById(mainId) : null;
+    if (!mainImg) return;
+
+    mainImg.src = thumbEl.src;
+    mainImg.alt = thumbEl.alt;
+
+    const galleryEl = thumbEl.closest(".gallery-wrapper");
+    if (galleryEl) {
+      galleryEl.querySelectorAll(".thumb-item").forEach(function (item) {
+        item.classList.remove("active");
+      });
+    }
+    thumbEl.classList.add("active");
+  }
+</script>
+
+<!-- ========================================== -->
+<!-- 區塊 5：聯絡我們 / 直接讀取 contact.html 局部模板 -->
+<!-- ========================================== -->
+{{ partial "contact.html" . }}
 {{ end }}
