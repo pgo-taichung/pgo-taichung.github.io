@@ -515,10 +515,11 @@
     </div>
 </div>
 
-<!-- 前端即時抓取 Blogger JSONP Feed、搜尋與網址狀態控制 -->
+<!-- 前端即時抓取 Blogger JSONP Feed、搜尋、GTM dataLayer 事件與網址狀態控制 -->
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const BLOGGER_BASE_URL = 'https://pgo-yijiamotor.blogspot.com';
+    const ORIGINAL_DOC_TITLE = document.title; // 記錄列表頁原本的網頁標題，返回列表時復原
 
     const listView = document.getElementById('news-list-view');
     const detailView = document.getElementById('news-detail-view');
@@ -537,6 +538,19 @@ document.addEventListener('DOMContentLoaded', function () {
     const postsMap = new Map();   // Key: Blogger 文章唯一 ID（相容舊網址 ?post=）
     const dateMap = new Map();    // Key: YYYY-MM-DD（同日多篇依序為 YYYY-MM-DD-2、YYYY-MM-DD-3）
     const dateCounts = new Map(); // 記錄各發布日期的文章數量，避免同日發文網址撞號
+
+    // 統一推送文章事件到 GTM dataLayer
+    function pushArticleEvent(post, source) {
+        if (!post) return;
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({
+            event: 'article_click',
+            article_title: post.title,
+            article_id: post.id,
+            article_date: post.date,
+            article_source: source // 'list_card'（從列表點擊）或 'direct_url'（直接點網址進入）
+        });
+    }
 
     // 將 Blogger 縮圖網址升級為高解析度 s1600
     function toHighResImage(url) {
@@ -632,11 +646,14 @@ document.addEventListener('DOMContentLoaded', function () {
             const rawSummary = (entry.summary && entry.summary.$t) ? entry.summary.$t : fullContent;
             const cleanSummary = buildCleanSummary(rawSummary, 90);
 
-            // 建立卡片 DOM（使用 textContent 避免特殊符號破版）
+            // 建立卡片 DOM（保留原始大小寫供 GTM 識別，另外存小寫供搜尋使用）
             const card = document.createElement('div');
             card.className = 'news-card';
-            card.setAttribute('data-title', title.toLowerCase());
+            card.setAttribute('data-title', title);
+            card.setAttribute('data-search-title', title.toLowerCase());
             card.setAttribute('data-summary', cleanSummary.toLowerCase());
+            card.setAttribute('data-post-id', postId);
+            card.setAttribute('data-date', published);
 
             const bodyDiv = document.createElement('div');
             bodyDiv.className = 'news-card-body';
@@ -691,6 +708,7 @@ document.addEventListener('DOMContentLoaded', function () {
             card.appendChild(footerDiv);
 
             card.addEventListener('click', function () {
+                pushArticleEvent(postData, 'list_card');
                 openPostDetail(postData, true);
             });
 
@@ -717,6 +735,11 @@ document.addEventListener('DOMContentLoaded', function () {
         detailTitle.textContent = post.title;
         detailDate.textContent = post.date;
         detailContent.innerHTML = post.content;
+
+        // 同步更新瀏覽器分頁標題，讓 GA4 內建的 Page Title 也能看到文章名稱
+        if (post.title) {
+            document.title = post.title + ' | ' + ORIGINAL_DOC_TITLE;
+        }
 
         // 外部連結自動開新分頁
         const links = detailContent.querySelectorAll('a');
@@ -745,6 +768,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function showListView(updateHistory) {
         detailView.classList.add('is-hidden');
         listView.classList.remove('is-hidden');
+        document.title = ORIGINAL_DOC_TITLE;
 
         if (updateHistory) {
             history.pushState(null, '', window.location.pathname);
@@ -766,9 +790,13 @@ document.addEventListener('DOMContentLoaded', function () {
         const postParam = urlParams.get('post');
 
         if (dateParam && dateMap.has(dateParam)) {
-            openPostDetail(dateMap.get(dateParam), false);
+            const post = dateMap.get(dateParam);
+            pushArticleEvent(post, 'direct_url');
+            openPostDetail(post, false);
         } else if (postParam && postsMap.has(postParam)) {
-            openPostDetail(postsMap.get(postParam), false);
+            const post = postsMap.get(postParam);
+            pushArticleEvent(post, 'direct_url');
+            openPostDetail(post, false);
         } else {
             showListView(false);
         }
@@ -792,7 +820,7 @@ document.addEventListener('DOMContentLoaded', function () {
             let matchCount = 0;
 
             cards.forEach(function (card) {
-                const title = card.getAttribute('data-title') || '';
+                const title = card.getAttribute('data-search-title') || '';
                 const summary = card.getAttribute('data-summary') || '';
                 const matched = !query || title.includes(query) || summary.includes(query);
                 card.classList.toggle('is-hidden', !matched);
