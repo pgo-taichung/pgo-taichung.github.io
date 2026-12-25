@@ -565,6 +565,18 @@
     height: 460px;
     margin-bottom: 10px;
     overflow: visible;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: pan-y;
+  }
+  .diff-stage.is-dragging,
+  .diff-stage.is-dragging .diff-back-car {
+    cursor: grabbing;
+  }
+  .diff-stage.is-single-color,
+  .diff-stage.is-single-color .diff-back-car {
+    cursor: default;
   }
   .diff-back-car {
     position: absolute;
@@ -572,8 +584,9 @@
     left: 30%;
     width: 68%;
     height: 360px;
-    z-index: 1;
+    z-index: 40;
     transform-origin: center bottom;
+    transform: translate(0px, -26px) scale(0.74);
     will-change: transform, opacity;
     cursor: pointer;
     background: transparent;
@@ -584,6 +597,7 @@
     border-radius: 6px;
   }
   .diff-front-car {
+    display: none;
     position: absolute;
     bottom: 6px;
     left: 0%;
@@ -594,13 +608,42 @@
     will-change: transform, opacity;
     pointer-events: none;
   }
+  .diff-back-car .diff-car-img {
+    display: none;
+  }
   .diff-car-img {
     width: 100%;
     height: 100%;
     object-fit: contain;
     display: block;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-user-drag: none;
   }
-  .diff-mobile-layers,
+  .diff-mobile-layers {
+    display: block;
+    position: relative;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .diff-layer-car {
+    position: absolute;
+    bottom: 6px;
+    left: 0%;
+    width: 68%;
+    height: 360px;
+    transform-origin: center bottom;
+    will-change: transform, opacity;
+    pointer-events: none;
+    opacity: 0;
+  }
+  .diff-layer-car img {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-user-drag: none;
+  }
   .diff-mobile-track {
     display: none;
   }
@@ -853,8 +896,7 @@
     width: 100%;
     background-color: #FAF5F5;
     color: #000000;
-    margin-top: -2px;
-    padding: 49px 0 88px 0;
+    padding: 48px 0 88px 0;
     position: relative;
     z-index: 1;
   }
@@ -2037,6 +2079,8 @@
       height: clamp(240px, 68vw, 310px);
       margin-bottom: 8px;
       overflow: visible;
+      cursor: default;
+      touch-action: auto;
     }
     .diff-back-car,
     .diff-front-car {
@@ -2159,7 +2203,7 @@
 
     /* 規格表：寬度比裝置小 10%（90%），不要左右捲動 */
     .model-specs-section {
-      padding: 37px 0 64px 0;
+      padding: 36px 0 64px 0;
     }
     .model-specs-inner {
       width: 90%;
@@ -2901,7 +2945,7 @@
           <div class="diff-front-car" id="diffFrontCar">
             <img src="" alt="" id="diffFrontImg" class="diff-car-img">
           </div>
-          <!-- 手機版：預載全部車色圖層，維持前後層疊縮放效果 -->
+          <!-- 桌機／手機共用：預載全部車色圖層，維持前後層疊縮放效果與順暢拖曳 -->
           <div class="diff-mobile-layers" id="diffMobileLayers" aria-hidden="true"></div>
           <!-- 手機版：透明原生 CSS Scroll Snap 軌道，手指可跟手一張一張切換 -->
           <div class="diff-mobile-track" id="diffMobileTrack" aria-label="左右滑動切換車色"></div>
@@ -3778,13 +3822,29 @@
 
     let colors = [];
     let mobileCarNodes = [];
+    let currentFloatVal = 0;
     let isSyncingFromSlider = false;
     let isSyncingFromScroll = false;
     let scrollRafId = 0;
     let lastStageWidth = diffStage ? diffStage.clientWidth : 0;
+    let lastIsMobile = window.innerWidth <= 768;
     let trackPointerDownX = 0;
     let trackPointerDownY = 0;
     let sliderSnapTimer = 0;
+
+    /* 桌機版滑鼠拖曳與吸附動畫狀態 */
+    let desktopPointerId = null;
+    let desktopDragStartX = 0;
+    let desktopDragStartY = 0;
+    let desktopDragStartVal = 0;
+    let desktopLastMoveX = 0;
+    let desktopLastMoveTime = 0;
+    let desktopDragVelocity = 0;
+    let isDesktopDragging = false;
+    let isDesktopPointerDown = false;
+    let suppressBackClick = false;
+    let suppressBackClickTimer = 0;
+    let desktopSnapRafId = 0;
 
     function isMobileDiff() {
       return window.innerWidth <= 768 && !!(mobileTrack && mobileLayers);
@@ -3837,14 +3897,74 @@
       lastStageWidth = diffStage ? diffStage.clientWidth : 0;
     }
 
-    function updateMobileLayers(floatVal) {
+    function getDesktopStageWidth() {
+      if (diffStage && diffStage.clientWidth > 1) return diffStage.clientWidth;
+      return 640;
+    }
+
+    function getDesktopDragDistance() {
+      const stageW = getDesktopStageWidth();
+      return Math.max(190, Math.min(280, stageW * 0.38));
+    }
+
+    function cancelDesktopSnap() {
+      if (desktopSnapRafId) {
+        window.cancelAnimationFrame(desktopSnapRafId);
+        desktopSnapRafId = 0;
+      }
+      if (thumb) {
+        thumb.style.transition = "";
+      }
+    }
+
+    function animateDesktopTo(targetVal) {
+      cancelDesktopSnap();
+      const maxIdx = Math.max(0, colors.length - 1);
+      const clampedTarget = Math.max(0, Math.min(maxIdx, targetVal));
+      const startVal = currentFloatVal;
+      const dist = Math.abs(clampedTarget - startVal);
+      if (dist < 0.002) {
+        currentFloatVal = clampedTarget;
+        slider.value = clampedTarget.toFixed(2);
+        updateColorStage(clampedTarget);
+        return;
+      }
+
+      const duration = Math.max(180, Math.min(340, dist * 280));
+      const startTime = performance.now();
+      if (thumb) thumb.style.transition = "none";
+
+      function step(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(1, elapsed / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const val = startVal + (clampedTarget - startVal) * eased;
+        currentFloatVal = val;
+        slider.value = val.toFixed(2);
+        updateColorStage(val);
+
+        if (progress < 1) {
+          desktopSnapRafId = window.requestAnimationFrame(step);
+        } else {
+          desktopSnapRafId = 0;
+          currentFloatVal = clampedTarget;
+          slider.value = String(Math.round(clampedTarget));
+          updateColorStage(clampedTarget);
+          if (thumb) thumb.style.transition = "";
+        }
+      }
+
+      desktopSnapRafId = window.requestAnimationFrame(step);
+    }
+
+    function updateLayeredCars(floatVal, mobileMode) {
       if (!mobileCarNodes.length) return;
       const frontScale = 1.26;
       const backScale = 0.74;
       const backInitialY = -26;
-      const stageW = getMobileSlideWidth();
-      const backOffsetX = stageW * 0.28;
-      const frontExitX = Math.min(150, stageW * 0.36);
+      const stageW = mobileMode ? getMobileSlideWidth() : getDesktopStageWidth();
+      const backOffsetX = mobileMode ? stageW * 0.28 : stageW * 0.30;
+      const frontExitX = mobileMode ? Math.min(150, stageW * 0.36) : 150;
 
       mobileCarNodes.forEach(function (node, idx) {
         const rel = idx - floatVal;
@@ -3979,6 +4099,8 @@
         frontImg.style.display = "none";
         backImg.style.display = "none";
         backBox.style.pointerEvents = "none";
+        backBox.setAttribute("tabindex", "-1");
+        if (diffStage) diffStage.classList.add("is-single-color");
         if (colorLabel) colorLabel.textContent = "";
         updateThumb(0, 0);
         return;
@@ -3986,6 +4108,7 @@
 
       const maxIdx = Math.max(0, colors.length - 1);
       const clamped = Math.max(0, Math.min(maxIdx, floatVal));
+      currentFloatVal = clamped;
       const baseIdx = Math.floor(clamped);
       const frac = clamped - baseIdx;
       const hasNext = baseIdx + 1 < colors.length;
@@ -4005,47 +4128,25 @@
         colorDot.style.backgroundColor = activeColorHex;
       }
 
+      if (diffStage) {
+        diffStage.classList.toggle("is-single-color", maxIdx <= 0);
+      }
+
       if (isMobileDiff()) {
-        updateMobileLayers(clamped);
+        updateLayeredCars(clamped, true);
         updateThumb(clamped, maxIdx);
         return;
       }
 
-      frontImg.style.display = "block";
-      frontImg.src = activeColor.image || "";
-      frontImg.alt = activeColor.name || "";
+      /* 桌機版改用與手機版相同的預載多圖層，拖曳不閃爍且可滑順預覽下一台車色 */
+      frontImg.style.display = "none";
+      backImg.style.display = "none";
+      backBox.style.transform = "translate(0px, -26px) scale(0.74)";
+      backBox.style.opacity = "1";
+      backBox.style.pointerEvents = hasNext ? "auto" : "none";
+      backBox.setAttribute("tabindex", hasNext ? "0" : "-1");
 
-      if (hasNext) {
-        backImg.style.display = "block";
-        backImg.src = nextColor.image || "";
-        backImg.alt = nextColor.name || "";
-        backBox.style.pointerEvents = "auto";
-      } else {
-        backImg.style.display = "none";
-        backBox.style.pointerEvents = "none";
-      }
-
-      /* 計算後方車輛到前方車輛位置的精準位移差，確保放大到最大時位置完全對齊 */
-      const frontTargetScale = 1.26;
-      const backInitialScale = 0.74;
-      const deltaX = frontBox.offsetLeft - backBox.offsetLeft;
-      const deltaY = frontBox.offsetTop - backBox.offsetTop;
-
-      /* 前方車色圖放大至 1.26 倍，往左淡出消失時維持原設定大小 */
-      const frontX = -frac * 150;
-      const frontOpacity = Math.max(0, 1 - frac * 1.15);
-      frontBox.style.transform = "translate(" + frontX + "px, 0px) scale(" + frontTargetScale + ")";
-      frontBox.style.opacity = String(frontOpacity);
-
-      /* 後方車色圖初始較小（0.74），往前時逐漸放大到前方設定大小（1.26）並精準移動到前方車輛位置 */
-      const backScale = backInitialScale + frac * (frontTargetScale - backInitialScale);
-      const backInitialY = -26;
-      const backX = frac * deltaX;
-      const backY = backInitialY * (1 - frac) + frac * deltaY;
-      const backOpacity = hasNext ? Math.min(1, 0.92 + 0.08 * frac) : 0;
-      backBox.style.transform = "translate(" + backX + "px, " + backY + "px) scale(" + backScale + ")";
-      backBox.style.opacity = String(backOpacity);
-
+      updateLayeredCars(clamped, false);
       updateThumb(clamped, maxIdx);
     }
 
@@ -4053,13 +4154,24 @@
       if (!colors.length) return;
       const maxIdx = Math.max(0, colors.length - 1);
       if (maxIdx <= 0) return;
-      const currentVal = parseFloat(slider.value || "0");
-      const nextVal = currentVal + 1 > maxIdx ? 0 : Math.min(maxIdx, Math.floor(currentVal) + 1);
+      const currentIdx = Math.floor(currentFloatVal + 0.001);
+      const nextVal = currentIdx + 1 > maxIdx ? 0 : currentIdx + 1;
+      if (!isMobileDiff() && nextVal > currentFloatVal) {
+        animateDesktopTo(nextVal);
+        return;
+      }
+      cancelDesktopSnap();
+      currentFloatVal = nextVal;
       slider.value = String(nextVal);
       updateColorStage(nextVal);
     }
 
-    backBox.addEventListener("click", function () {
+    backBox.addEventListener("click", function (event) {
+      if (suppressBackClick) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
       stepToNextColor();
     });
 
@@ -4073,6 +4185,13 @@
     window.selectDiffTab = function (idx) {
       if (!Array.isArray(diffData) || !diffData[idx]) return;
 
+      cancelDesktopSnap();
+      cleanupDesktopDragListeners();
+      isDesktopPointerDown = false;
+      isDesktopDragging = false;
+      desktopPointerId = null;
+      if (diffStage) diffStage.classList.remove("is-dragging");
+
       tabButtons.forEach(function (btn) {
         const bIdx = parseInt(btn.getAttribute("data-tab-index") || "0", 10);
         btn.classList.toggle("is-active", bIdx === idx);
@@ -4084,6 +4203,7 @@
 
       const maxIdx = Math.max(0, colors.length - 1);
       slider.max = String(maxIdx);
+      currentFloatVal = 0;
       slider.value = "0";
       buildMobileColorUI();
       updateColorStage(0);
@@ -4106,6 +4226,142 @@
       }
     };
 
+    function cleanupDesktopDragListeners() {
+      window.removeEventListener("pointermove", onDesktopPointerMove);
+      window.removeEventListener("pointerup", onDesktopPointerUp);
+      window.removeEventListener("pointercancel", onDesktopPointerUp);
+      window.removeEventListener("blur", onDesktopPointerCancel);
+    }
+
+    function onDesktopPointerMove(event) {
+      if (!isDesktopPointerDown || event.pointerId !== desktopPointerId) return;
+      if (isMobileDiff() || colors.length <= 1) {
+        onDesktopPointerCancel();
+        return;
+      }
+
+      const dx = event.clientX - desktopDragStartX;
+      const dy = event.clientY - desktopDragStartY;
+
+      if (!isDesktopDragging) {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+        /* 若明顯是垂直捲動頁面，放行頁面捲動而不攔截 */
+        if (Math.abs(dy) > Math.abs(dx)) {
+          onDesktopPointerCancel();
+          return;
+        }
+        isDesktopDragging = true;
+        suppressBackClick = true;
+        if (diffStage) diffStage.classList.add("is-dragging");
+        if (thumb) thumb.style.transition = "none";
+      }
+
+      if (event.cancelable) event.preventDefault();
+
+      const now = performance.now();
+      const dt = Math.max(1, now - desktopLastMoveTime);
+      const instantVx = (event.clientX - desktopLastMoveX) / dt;
+      desktopDragVelocity = desktopDragVelocity * 0.4 + instantVx * 0.6;
+      desktopLastMoveX = event.clientX;
+      desktopLastMoveTime = now;
+
+      const maxIdx = Math.max(0, colors.length - 1);
+      const dragDist = getDesktopDragDistance();
+      const rawVal = desktopDragStartVal - dx / dragDist;
+      const clampedVal = Math.max(0, Math.min(maxIdx, rawVal));
+
+      currentFloatVal = clampedVal;
+      slider.value = clampedVal.toFixed(2);
+      updateColorStage(clampedVal);
+    }
+
+    function finishDesktopDrag(shouldSnap) {
+      const wasDragging = isDesktopDragging;
+      const totalDx = desktopLastMoveX - desktopDragStartX;
+      const vx = (performance.now() - desktopLastMoveTime > 80) ? 0 : desktopDragVelocity;
+      const startVal = desktopDragStartVal;
+      const endVal = currentFloatVal;
+
+      cleanupDesktopDragListeners();
+      isDesktopPointerDown = false;
+      isDesktopDragging = false;
+      desktopPointerId = null;
+      if (diffStage) diffStage.classList.remove("is-dragging");
+
+      if (!wasDragging) return;
+
+      if (suppressBackClickTimer) window.clearTimeout(suppressBackClickTimer);
+      suppressBackClickTimer = window.setTimeout(function () {
+        suppressBackClick = false;
+        suppressBackClickTimer = 0;
+      }, 0);
+
+      if (!shouldSnap || colors.length <= 1) {
+        if (thumb) thumb.style.transition = "";
+        return;
+      }
+
+      const maxIdx = Math.max(0, colors.length - 1);
+      let targetIdx = Math.round(endVal);
+      const deltaVal = endVal - startVal;
+
+      /* 支援快速輕甩（flick）以及拖曳超過 22% 就順暢切換下一色／上一色 */
+      if (Math.abs(vx) > 0.35 && Math.abs(totalDx) >= 24) {
+        targetIdx = vx < 0 ? Math.ceil(endVal) : Math.floor(endVal);
+      } else if (deltaVal >= 0.22 && deltaVal < 0.5) {
+        targetIdx = Math.ceil(endVal);
+      } else if (deltaVal <= -0.22 && deltaVal > -0.5) {
+        targetIdx = Math.floor(endVal);
+      }
+
+      targetIdx = Math.max(0, Math.min(maxIdx, targetIdx));
+      animateDesktopTo(targetIdx);
+    }
+
+    function onDesktopPointerUp(event) {
+      if (!isDesktopPointerDown || (event && event.pointerId !== desktopPointerId)) return;
+      finishDesktopDrag(true);
+    }
+
+    function onDesktopPointerCancel() {
+      if (!isDesktopPointerDown) return;
+      finishDesktopDrag(true);
+    }
+
+    if (diffStage) {
+      diffStage.addEventListener("dragstart", function (event) {
+        event.preventDefault();
+      });
+
+      diffStage.addEventListener("pointerdown", function (event) {
+        if (isMobileDiff() || colors.length <= 1) return;
+        if (event.pointerType === "mouse" && event.button !== 0) return;
+
+        cancelDesktopSnap();
+        cleanupDesktopDragListeners();
+        if (suppressBackClickTimer) {
+          window.clearTimeout(suppressBackClickTimer);
+          suppressBackClickTimer = 0;
+        }
+        suppressBackClick = false;
+
+        isDesktopPointerDown = true;
+        isDesktopDragging = false;
+        desktopPointerId = event.pointerId;
+        desktopDragStartX = event.clientX;
+        desktopDragStartY = event.clientY;
+        desktopLastMoveX = event.clientX;
+        desktopLastMoveTime = performance.now();
+        desktopDragVelocity = 0;
+        desktopDragStartVal = currentFloatVal;
+
+        window.addEventListener("pointermove", onDesktopPointerMove, { passive: false });
+        window.addEventListener("pointerup", onDesktopPointerUp);
+        window.addEventListener("pointercancel", onDesktopPointerUp);
+        window.addEventListener("blur", onDesktopPointerCancel);
+      });
+    }
+
     function finishSliderDrag() {
       if (!isSyncingFromSlider) return;
       if (sliderSnapTimer) {
@@ -4113,14 +4369,17 @@
         sliderSnapTimer = 0;
       }
       isSyncingFromSlider = false;
-      if (isMobileDiff() && mobileTrack && colors.length > 0) {
-        const maxIdx = Math.max(0, colors.length - 1);
-        const targetIdx = Math.max(0, Math.min(maxIdx, Math.round(parseFloat(slider.value || "0"))));
+      if (colors.length <= 0) return;
+      const maxIdx = Math.max(0, colors.length - 1);
+      const targetIdx = Math.max(0, Math.min(maxIdx, Math.round(currentFloatVal)));
+      if (isMobileDiff() && mobileTrack) {
         mobileTrack.style.scrollSnapType = "";
         mobileTrack.scrollTo({
           left: targetIdx * getMobileSlideWidth(),
           behavior: "smooth"
         });
+      } else {
+        animateDesktopTo(targetIdx);
       }
     }
 
@@ -4171,26 +4430,41 @@
 
     slider.addEventListener("input", function () {
       if (isSyncingFromScroll) return;
+      cancelDesktopSnap();
       const val = parseFloat(slider.value || "0");
+      isSyncingFromSlider = true;
       if (isMobileDiff() && mobileTrack) {
-        isSyncingFromSlider = true;
         mobileTrack.style.scrollSnapType = "none";
         mobileTrack.scrollLeft = val * getMobileSlideWidth();
         if (sliderSnapTimer) window.clearTimeout(sliderSnapTimer);
         sliderSnapTimer = window.setTimeout(finishSliderDrag, 220);
+      } else if (thumb) {
+        thumb.style.transition = "none";
       }
       updateColorStage(val);
     });
 
     slider.addEventListener("change", finishSliderDrag);
     slider.addEventListener("pointerup", finishSliderDrag);
+    slider.addEventListener("mouseup", finishSliderDrag);
     slider.addEventListener("touchend", finishSliderDrag);
 
     window.addEventListener("resize", function () {
-      const val = parseFloat(slider.value || "0");
-      if (isMobileDiff() && mobileTrack) {
+      const nowMobile = isMobileDiff();
+      const modeChanged = nowMobile !== lastIsMobile;
+      lastIsMobile = nowMobile;
+      const val = currentFloatVal;
+      if (modeChanged) {
+        cancelDesktopSnap();
+        cleanupDesktopDragListeners();
+        isDesktopPointerDown = false;
+        isDesktopDragging = false;
+        desktopPointerId = null;
+        if (diffStage) diffStage.classList.remove("is-dragging");
+      }
+      if (nowMobile && mobileTrack) {
         const curWidth = diffStage ? diffStage.clientWidth : mobileTrack.clientWidth;
-        if (Math.abs(curWidth - lastStageWidth) > 1) {
+        if (modeChanged || Math.abs(curWidth - lastStageWidth) > 1) {
           lastStageWidth = curWidth;
           const maxIdx = Math.max(0, colors.length - 1);
           const targetIdx = Math.max(0, Math.min(maxIdx, Math.round(val)));

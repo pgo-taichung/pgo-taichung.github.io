@@ -16,7 +16,7 @@
   {{ end }}
 {{ end }}
 
-<div class="promo-page-wrapper">
+<div class="promo-page-wrapper{{ if le $enabledSeriesCount 1 }} no-promo-nav{{ end }}">
 
     <!-- ========================================== -->
     <!-- 1. 廣宣圖 Banner (支援多圖輪播 + 每 3 秒切換 + 左右箭頭) -->
@@ -265,21 +265,26 @@
 </div>
 
 <style>
-    /* 整體外層 */
+    /* 整體外層（統一管理主導覽列與系列導覽列高度變數） */
     .promo-page-wrapper {
+        --promo-header-offset: 80px; /* 桌機版 main#main-content 頂部間距（對應主導覽列高度 80px） */
+        --promo-nav-height: 54px;    /* 桌機／平板版系列導覽列固定高度（避免受 body line-height 影響） */
         width: 100%;
         background-color: #FAF5F5;
         color: #240704;
         min-height: 100vh;
         box-sizing: border-box;
     }
+    .promo-page-wrapper.no-promo-nav {
+        --promo-nav-height: 0px;
+    }
 
-    /* 1. Banner 輪播區（扣除 80px 主導覽列與系列導覽列高度，讓系列導覽列出現於裝置最下方） */
+    /* 1. Banner 輪播區（自動扣除主導覽列與系列導覽列高度，讓系列導覽列精準貼齊裝置底部） */
     .promo-banner-section {
         position: relative;
         width: 100%;
-        height: calc(100vh - 110px); /*系列導覽列距離底部還有空隙：把 110px 調大（例如 140px、148px）*/
-        height: calc(100dvh - 110px);
+        height: calc(100vh - var(--promo-header-offset) - var(--promo-nav-height));
+        height: calc(100dvh - var(--promo-header-offset) - var(--promo-nav-height));
         background-color: #240704;
         overflow: hidden;
     }
@@ -374,18 +379,21 @@
         display: none;
     }
 
-    /* 2. 主打優惠導覽列 (#240704 底、白字，主導覽列高度 80px，直接吸附在底部無間距) */
+    /* 2. 主打優惠導覽列 (#240704 底、白字，主導覽列高度 80px，鎖定高度確保底部對齊精準) */
     .promo-nav-bar {
         position: sticky;
         top: 80px;
         z-index: 40;
         width: 100%;
+        height: var(--promo-nav-height);
         background-color: #240704;
         color: #ffffff;
         box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+        box-sizing: border-box;
     }
     .promo-nav-inner {
         max-width: 1200px;
+        height: 100%;
         margin: 0 auto;
         display: flex;
         align-items: center;
@@ -393,20 +401,27 @@
         overflow-x: auto;
         scrollbar-width: none;
         padding: 0 12px;
+        box-sizing: border-box;
     }
     .promo-nav-inner::-webkit-scrollbar {
         display: none;
     }
     .promo-tab-btn {
         position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
         text-align: center;
-        padding: 13px 26px;
+        padding: 0 26px;
         font-size: 18px;
         font-weight: 700;
+        line-height: 1.2;
         letter-spacing: 0.05em;
         color: #ffffff;
         text-decoration: none;
         white-space: nowrap;
+        box-sizing: border-box;
         transition: background-color 0.2s ease;
     }
     .promo-tab-btn:hover {
@@ -814,23 +829,29 @@
         }
     }
 
-    /* 手機版響應式 */
+    /* 平板與手機版響應式 */
     @media (max-width: 1024px) {
+        .promo-page-wrapper {
+            --promo-header-offset: 60px; /* 對應 1024px 以下主導覽列與 main 頂部間距 60px */
+        }
         .promo-nav-bar {
             top: 58px; /* 往上收 2px 避免主導覽列下方出現裂縫；若紅色標籤蓋到主導覽列，可將上方 .promo-nav-bar 的 z-index 調小（如 30） */
         }
     }
     @media (max-width: 768px) {
-        .promo-banner-section {
-            height: calc(100vh - 108px); /* 調整首屏還沒捲動時系列導覽列離底部距離 */
-            height: calc(100dvh - 108px);
+        .promo-page-wrapper {
+            --promo-header-offset: 60px;
+            --promo-nav-height: 48px; /* 手機版系列導覽列固定高度（60 + 48 = 108px，精準貼齊底部） */
+        }
+        .promo-page-wrapper.no-promo-nav {
+            --promo-nav-height: 0px;
         }
         .promo-nav-bar {
             top: 58px; /* 兩處都要維持一致，避免被覆蓋回 60px */
         }
         .promo-tab-btn {
             font-size: 15px;
-            padding: 12px 16px;
+            padding: 0 16px;
         }
         .promo-series-container {
             padding: 12px 14px 48px;
@@ -1352,12 +1373,33 @@
             updateArrowStates();
         });
 
-        /* 4. 主打優惠導覽列：動態計算貼齊高度、點擊平滑捲動到完整系列畫面與滑動同步高亮 */
+        /* 4. 主打優惠導覽列：動態同步首屏貼齊高度、點擊平滑捲動到完整系列畫面與滑動同步高亮 */
+        var promoWrapper = document.querySelector('.promo-page-wrapper');
         var promoNav = document.getElementById('promo-nav');
         var promoNavInner = promoNav ? promoNav.querySelector('.promo-nav-inner') : null;
         var tabs = document.querySelectorAll('.promo-tab-btn');
         var tabScrollLockUntil = 0;
         var scrollSpyRafId = null;
+
+        /* 動態量測 Banner 上方實際偏移量（對應主導覽列高度），避免不同裝置或字型造成底部切邊或縫隙 */
+        function syncPromoViewportOffsets() {
+            if (!promoWrapper) return;
+            if (!promoNav) {
+                promoWrapper.style.setProperty('--promo-nav-height', '0px');
+            } else {
+                promoWrapper.style.removeProperty('--promo-nav-height');
+            }
+            if (bannerSection) {
+                var bannerDocTop = bannerSection.getBoundingClientRect().top + window.pageYOffset;
+                if (isFinite(bannerDocTop) && bannerDocTop >= 0 && bannerDocTop < 300) {
+                    promoWrapper.style.setProperty('--promo-header-offset', Math.round(bannerDocTop * 10) / 10 + 'px');
+                }
+            }
+        }
+
+        syncPromoViewportOffsets();
+        window.addEventListener('resize', syncPromoViewportOffsets, { passive: true });
+        window.addEventListener('load', syncPromoViewportOffsets, { passive: true });
 
         function getPromoNavOffset() {
             if (!promoNav) return 0;

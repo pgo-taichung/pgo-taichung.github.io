@@ -67,7 +67,8 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Anybody:wght@400;700;900&display=optional" rel="stylesheet">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wght@400;700;900&display=optional" media="print" onload="this.onload=null;this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wght@400;700;900&display=optional"></noscript>
   {{- /* 4. JSON-LD 結構化資料 */ -}}
   {{ partial "seo-schema.html" . }}
 
