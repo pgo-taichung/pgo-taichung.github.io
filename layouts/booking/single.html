@@ -479,6 +479,10 @@
             // 回傳純文字時直接顯示 resText
           }
           msgDiv.querySelector('.text').innerText = displayText;
+
+          // 預約成功後推送事件數量至 GTM
+          window.dataLayer = window.dataLayer || [];
+          window.dataLayer.push({ event: 'generate_lead' });
         })
         .catch(function (err) {
           btn.disabled = false;
