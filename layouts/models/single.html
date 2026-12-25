@@ -2080,27 +2080,89 @@
       font-size: clamp(12.5px, 3.5vw, 14px);
     }
 
-    /* 不同之處：了解優惠再往下移，與右側橫線水平置中 */
+    /* 不同之處：不縮小車圖，透過雙欄特色與壓縮垂直留白，一屏塞入全部元素 */
     .model-diff-section {
       min-height: calc(100vh - 60px);
       min-height: calc(100svh - 60px);
-      margin-top: 120px;
-      padding: 72px 0 52px 0;
+      margin-top: 60px; /* 與上一區間距微縮 */
+      padding: 14px 0 14px 0; /* 原本 72px 0 52px 0 → 省下 96px */
       scroll-margin-top: 60px;
     }
     .diff-main-row {
       flex-direction: column-reverse;
       align-items: stretch;
-      gap: 20px;
+      gap: 6px; /* 原本 20px → 省下 14px */
     }
     .diff-info-col {
       flex: none;
       max-width: 100%;
       padding-left: 0;
     }
+
+    /* 1. 125 / 150 / 車主手冊 按鈕列 */
+    .diff-tabs-row {
+      gap: 8px 10px;
+      margin-bottom: 10px; /* 原本 2em → 省下約 22px */
+      flex-wrap: nowrap;
+      justify-content: space-between;
+    }
+    .diff-tabs {
+      gap: 8px;
+      margin-bottom: 0;
+      flex-wrap: nowrap;
+    }
+    .diff-tab-btn {
+      width: clamp(72px, 23vw, 88px);
+      height: 30px; /* 微縮按鈕高度不影響文字可讀性 */
+      font-size: clamp(13px, 3.6vw, 15px);
+    }
+    .diff-manual-row {
+      margin-top: 0;
+    }
+    .diff-manual-btn {
+      min-width: 0;
+      height: 30px;
+      padding: 0 8px 0 9px;
+      font-size: 11.5px;
+      letter-spacing: 0.5px;
+    }
+
+    /* 2. 6 項特色改為雙欄網格（3 排），高度直接減半 */
+    .diff-heading {
+      font-size: 13px;
+      font-weight: 400;
+      margin: 0 0 6px 0; /* 原本 16px → 省下 10px */
+    }
+    .diff-items {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 10px; /* 緊湊的上下與左右間距 */
+    }
+    .diff-item {
+      font-size: clamp(13px, 3.6vw, 15px);
+      line-height: 1.25;
+      gap: 2px;
+    }
+    .diff-item-header {
+      gap: 5px;
+    }
+    .diff-item-bullet {
+      font-size: 10px;
+    }
+    .diff-subdesc-list {
+      padding-left: 14px;
+      gap: 1px;
+      margin-top: 1px;
+    }
+    .diff-subdesc-item {
+      font-size: clamp(10.5px, 2.9vw, 12px);
+      line-height: 1.25;
+    }
+
+    /* 3. 車圖區：完全不縮小原本的大小 */
     .diff-stage {
-      height: clamp(240px, 68vw, 310px);
-      margin-bottom: 8px;
+      height: clamp(240px, 68vw, 310px); /* 維持原尺寸不縮水 */
+      margin-bottom: 4px;
       overflow: visible;
       cursor: default;
       touch-action: auto;
@@ -2160,52 +2222,26 @@
     .diff-color-meta {
       width: 100%;
       max-width: none;
-      padding-left: 44px;
-      font-size: clamp(13px, 3.8vw, 15px);
+      padding-left: 20px;
+      font-size: 13px;
+      gap: 6px;
+    }
+    .diff-color-dot {
+      width: 12px;
+      height: 12px;
     }
     .diff-scrollbar-wrap {
-      width: calc(100% - 44px);
+      width: calc(100% - 40px);
       max-width: none;
-      margin-left: 44px;
-      margin-top: 8px;
+      margin-left: 20px;
+      margin-top: 4px;
+      height: 8px;
     }
-    .diff-tabs-row {
-      gap: 10px 14px;
-      margin-bottom: 2em;
-    }
-    .diff-manual-row {
-      margin-top: 0;
-    }
-    .diff-manual-btn {
-      min-width: 0;
-      height: calc(34px * 0.97);
-      padding: 0 9px 0 10px;
-      font-size: 12px;
-      letter-spacing: 1px;
-    }
-    .diff-tabs {
-      margin-bottom: 0;
-    }
-    .diff-tab-btn {
-      width: clamp(78px, 24vw, calc(84px * 1.1));
-      height: calc(34px * 0.97);
-      font-size: clamp(13.5px, 3.8vw, 15px);
-    }
-    .diff-heading {
-      font-size: clamp(14px, 4vw, 16px);
-      font-weight: 400;
-    }
-    .diff-item {
-      font-size: clamp(16px, 4.8vw, 20px);
-    }
-    .diff-subdesc-list {
-      padding-left: 20px;
-    }
-    .diff-subdesc-item {
-      font-size: clamp(12.5px, 3.6vw, 14px);
-    }
+
+    /* 4. 了解優惠按鈕：拉開與車色圖／捲軸的距離 */
     .diff-offer-row {
-      margin-top: 108px;
+      margin-top: auto;      /* 自動吃掉剩餘高度，推到一屏最底 */
+      padding-top: 24px;     /* 保底最小間距，矮螢幕也不會貼到捲軸 */
       align-items: center;
     }
     .diff-offer-link {
@@ -2215,13 +2251,13 @@
     }
     .diff-offer-text {
       margin-left: 0;
-      font-size: clamp(22px, 7vw, 30px);
-      line-height: 1.2;
-      letter-spacing: clamp(2px, 1vw, 4px);
+      font-size: clamp(20px, 6vw, 26px);
+      line-height: 1.1;
+      letter-spacing: clamp(2px, 0.8vw, 4px);
     }
     .diff-offer-line {
       align-self: center;
-      max-width: 40%; /* 改成你想要的長度，也可用 % */
+      max-width: 36%;
     }
 
     /* 規格表：寬度比裝置小 10%（90%），不要左右捲動 */
