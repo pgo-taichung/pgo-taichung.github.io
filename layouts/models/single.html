@@ -25,7 +25,7 @@
   .model-banner-section {
     width: 100%;
     height: calc(100vh - 80px);
-    height: calc(100dvh - 80px); /* 改為 100dvh，避免多出 5dvh 往下推 */
+    height: calc(100svh - 80px); /* 改為 100svh，避免手機網址列收合造成區塊高度跳動 */
     margin-top: 0;
     background-color: #240704;
     position: relative;
@@ -104,7 +104,7 @@
   .model-video-section {
     width: 100%;
     min-height: calc(100vh - 80px);
-    min-height: calc(100dvh - 80px); /* 佔滿扣除 80px 主導覽列後的整個裝置視窗 */
+    min-height: calc(100svh - 80px); /* 佔滿扣除 80px 主導覽列後的整個裝置視窗 */
     scroll-margin-top: 80px; /* 點擊錨點或捲動對齊時貼齊導覽列下緣 */
     background-color: #240704;
     padding: 40px 0;
@@ -223,7 +223,7 @@
   .model-features-section { /*整體上下位置與縮放比例*/
     width: 100%;
     min-height: calc(100vh - 80px);
-    min-height: calc(100dvh - 80px);
+    min-height: calc(100svh - 80px);
     background-color: #240704;
     padding: 140px 0 84px 0; /*第一個數字 140px 控制上方留白（調小往上移、調大往下移）；第三個數字 84px 控制下方留白。*/
     box-sizing: border-box;
@@ -519,7 +519,7 @@
   .model-diff-section {
     width: 100%;
     min-height: calc(100vh - 80px);
-    min-height: calc(100dvh - 80px);
+    min-height: calc(100svh - 80px);
     margin-top: 190px;
     background-color: #FAF5F5;
     color: #240704;
@@ -531,6 +531,7 @@
     align-items: center;
     justify-content: center;
     overflow: hidden;
+    scroll-margin-top: 80px;
   }
   .model-diff-inner {
     width: 90%;
@@ -996,7 +997,7 @@
     top: 80px;
     width: 100%;
     height: calc(100vh - 80px);
-    height: calc(100dvh - 80px);
+    height: calc(100lvh - 80px);
     margin-bottom: 650px;
     background-color: #240704;
     z-index: 1;
@@ -1022,17 +1023,20 @@
     object-fit: cover;
     object-position: center center;
     display: block;
-    transform: scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
     transform-origin: center center;
     will-change: transform;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
   }
 
   .model-recommend-section {
     position: relative;
     z-index: 2;
     width: 100%;
-    height: 180vh;
-    height: 180dvh;
+    height: 220vh;
+    height: 220svh; /* 加長滑動軌道，讓影片滿版後自然停留且不抖動 */
+    scroll-margin-top: 80px;
     background-color: #240704;
   }
   .recommend-sticky-stage {
@@ -1040,12 +1044,15 @@
     top: 80px;
     width: 100%;
     height: calc(100vh - 80px);
-    height: calc(100dvh - 80px);
+    height: calc(100svh - 80px);
     background-color: #240704;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
   }
 
   .recommend-split-title {
@@ -1069,6 +1076,8 @@
     align-items: center;
     gap: 0.06em;
     will-change: transform;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
   }
 
 
@@ -1076,7 +1085,7 @@
   .recommend-stretch-glyph {
     display: inline-block;
     font-size: calc((100vh - 80px) * 0.25);
-    font-size: calc((100dvh - 80px) * 0.25);
+    font-size: calc((100svh - 80px) * 0.25);
     line-height: 1;
     transform: scaleY(2.8);
     transform-origin: center center;
@@ -1086,15 +1095,17 @@
     position: absolute;
     z-index: 2;
     height: calc((100vh - 80px) * 0.70);
-    height: calc((100dvh - 80px) * 0.70);
+    height: calc((100svh - 80px) * 0.70);
     aspect-ratio: 16 / 9;
     max-width: 82vw;
     display: flex;
     align-items: center;
     justify-content: center;
-    transform: scale(0.35);
+    transform: translate3d(0, 0, 0) scale(0.35);
     opacity: 0;
     will-change: transform, opacity;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
     pointer-events: none;
   }
   .recommend-video-stage.is-interactive {
@@ -1108,6 +1119,10 @@
     overflow: hidden;
     background-color: #000000;
     box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    isolation: isolate;
   }
   .recommend-slides {
     position: relative;
@@ -1134,6 +1149,12 @@
     height: 100%;
     border: 0;
     display: block;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  .recommend-video-stage:not(.is-interactive) iframe {
+    pointer-events: none;
   }
 
   .recommend-arrow {
@@ -1177,7 +1198,7 @@
   .model-articles-section {
     width: 100%;
     min-height: calc(100vh - 80px);
-    min-height: calc(100dvh - 80px);
+    min-height: calc(100svh - 80px);
     background-color: #240704;
     padding: 96px 0 120px 0;
     box-sizing: border-box;
@@ -1311,7 +1332,7 @@
   .model-instagram-section {
     width: 100%;
     min-height: calc(100vh - 80px);
-    min-height: calc(100dvh - 80px);
+    min-height: calc(100svh - 80px);
     background-color: #240704;
     padding: 64px 0 120px 0;
     box-sizing: border-box;
@@ -1351,7 +1372,7 @@
     top: 80px;
     width: 100%;
     height: calc(100vh - 80px);
-    height: calc(100dvh - 80px);
+    height: calc(100lvh - 80px);
     margin-bottom: 300px;
     background-color: #FAF5F5;
     z-index: 1;
@@ -1393,9 +1414,10 @@
   .model-accessories-section {
     width: 100%;
     min-height: calc(100vh - 80px);
-    min-height: calc(100dvh - 80px);
+    min-height: calc(100svh - 80px);
     background-color: #FAF5F5;
     padding: 96px 0 72px 0;
+    scroll-margin-top: 80px;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -1572,7 +1594,7 @@
   .model-faq-section {
     width: 100%;
     min-height: calc(100vh - 80px);
-    min-height: calc(100dvh - 80px);
+    min-height: calc(100svh - 80px);
     background-color: #FAF5F5;
     padding: 100px 0 128px 0;
     box-sizing: border-box;
@@ -1748,7 +1770,7 @@
     z-index: 2;
     background-color: #240704;
     min-height: calc(100vh - 80px);
-    min-height: calc(100dvh - 80px);
+    min-height: calc(100svh - 80px);
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -1842,7 +1864,7 @@
   @media (max-width: 768px) {
     .model-banner-section {
       height: calc(100vh - 60px);
-      height: calc(100dvh - 60px);
+      height: calc(100svh - 60px);
       margin-top: 0;
     }
     .carousel-img {
@@ -1867,7 +1889,7 @@
     /* 品牌影片介紹區 */
     .model-video-section {
       min-height: calc(100vh - 60px);
-      min-height: calc(100dvh - 60px);
+      min-height: calc(100svh - 60px);
       scroll-margin-top: 60px;
       padding: 32px 0;
       box-sizing: border-box;
@@ -1944,7 +1966,7 @@
     /* 共同特色：短 desc 與 title 同行、title 內縮 1 個字元，長 title 與箭頭同行並自動換行 */
     .model-features-section {
       min-height: calc(100vh - 60px);
-      min-height: calc(100dvh - 60px);
+      min-height: calc(100svh - 60px);
       padding: 58px 0 84px 0;   /*52px 控制手機版上方距離，84px 控制下方距離。*/
       zoom: 1;
       scroll-margin-top: 60px; /* 新增：手機版跳轉時避開 60px 主導覽列 */
@@ -2061,9 +2083,10 @@
     /* 不同之處：了解優惠再往下移，與右側橫線水平置中 */
     .model-diff-section {
       min-height: calc(100vh - 60px);
-      min-height: calc(100dvh - 60px);
+      min-height: calc(100svh - 60px);
       margin-top: 120px;
       padding: 72px 0 52px 0;
+      scroll-margin-top: 60px;
     }
     .diff-main-row {
       flex-direction: column-reverse;
@@ -2250,16 +2273,19 @@
     .model-pic-section {
       top: 60px;
       height: calc(100vh - 60px);
-      height: calc(100dvh - 60px);
+      height: calc(100lvh - 60px);
       margin-bottom: 650px;
     }
     .model-pic-sticky-box {
       height: 100%;
     }
+    .model-recommend-section {
+      scroll-margin-top: 60px;
+    }
     .recommend-sticky-stage {
       top: 60px;
       height: calc(100vh - 60px);
-      height: calc(100dvh - 60px);
+      height: calc(100svh - 60px);
     }
     .recommend-split-title {
       flex-direction: column;
@@ -2272,14 +2298,14 @@
     
     .recommend-stretch-glyph {
       font-size: calc((100vh - 60px) * 0.16);
-      font-size: calc((100dvh - 60px) * 0.16);
+      font-size: calc((100svh - 60px) * 0.16);
       transform: scaleY(2.2);
     }
     .recommend-video-stage {
       width: 86%;
       height: auto;
       max-height: calc((100vh - 60px) * 0.70);
-      max-height: calc((100dvh - 60px) * 0.70);
+      max-height: calc((100svh - 60px) * 0.70);
       aspect-ratio: 16 / 9;
       max-width: 86%;
     }
@@ -2298,7 +2324,7 @@
     /* 手機版：文章推薦區塊間隔加高 */
     .model-articles-section {
       min-height: calc(100vh - 60px);
-      min-height: calc(100dvh - 60px);
+      min-height: calc(100svh - 60px);
       padding: 72px 0 96px 0;
     }
     .model-articles-inner {
@@ -2349,7 +2375,7 @@
     /* 手機版：Instagram 層疊卡片與下方固定圖片2區塊 */
     .model-instagram-section {
       min-height: calc(100vh - 60px);
-      min-height: calc(100dvh - 60px);
+      min-height: calc(100svh - 60px);
       padding: 48px 0 88px 0;
     }
     .ig-bottom-chevron {
@@ -2359,7 +2385,7 @@
     .model-ig-pic-section {
       top: 60px;
       height: calc(100vh - 60px);
-      height: calc(100dvh - 60px);
+      height: calc(100lvh - 60px);
       margin-bottom: 300px;
     }
     .model-ig-pic-sticky-box {
@@ -2369,8 +2395,9 @@
     /* 手機版：配件區塊標題與配件圖片靠左對齊 */
     .model-accessories-section {
       min-height: calc(100vh - 60px);
-      min-height: calc(100dvh - 60px);
+      min-height: calc(100svh - 60px);
       padding: 64px 0 48px 0;
+      scroll-margin-top: 60px;
     }
     .model-accessories-inner {
       gap: 24px;
@@ -2477,7 +2504,7 @@
 
     .model-footer-cover {
       min-height: calc(100vh - 60px);
-      min-height: calc(100dvh - 60px);
+      min-height: calc(100svh - 60px);
     }
 
     .ig-stack-stage {
@@ -4495,41 +4522,104 @@
   })();
 
   /* ------------------------------------------ */
-  /* 區塊 4.5 & 4.9：pic 與 pic2 視差放大控制 */
+  /* 共用：動態量測頂部固定導覽列高度與專屬導覽列精準跳轉 */
   /* ------------------------------------------ */
   (function () {
+    function getSiteHeaderHeight() {
+      const fallback = window.innerWidth <= 1024 ? 60 : 80;
+      const candidates = document.querySelectorAll("header, .site-header, .main-nav, nav.navbar");
+      let headerH = 0;
+      candidates.forEach(function (el) {
+        const style = window.getComputedStyle(el);
+        if (style.display === "none" || style.visibility === "hidden") return;
+        if (style.position !== "sticky" && style.position !== "fixed") return;
+        const topVal = parseFloat(style.top);
+        if (!Number.isNaN(topVal) && topVal > 10) return;
+        const rect = el.getBoundingClientRect();
+        /* 忽略展開的手機漢堡選單等過高容器，僅採計實際導覽列高度 */
+        if (rect.width === 0 || rect.height < 36 || rect.height > 140) return;
+        if (rect.height > headerH) {
+          headerH = rect.height;
+        }
+      });
+      return headerH > 0 ? Math.round(headerH) : fallback;
+    }
+
+    /* 專屬導覽列點擊後精準平滑捲動，避開固定主導覽列並避免被其他捲動邏輯攔截 */
+    document.querySelectorAll('.model-subnav-link[href^="#"]').forEach(function (link) {
+      link.addEventListener("click", function (event) {
+        const hash = link.getAttribute("href");
+        if (!hash || hash === "#") return;
+        const target = document.getElementById(hash.slice(1));
+        if (!target) return;
+
+        event.preventDefault();
+        const isMobile = window.innerWidth <= 768;
+        const headerH = getSiteHeaderHeight();
+        let offset = headerH;
+
+        /* 桌機版保留 #model-features 原本手動微調的 scroll-margin-top */
+        if (!isMobile && target.id === "model-features") {
+          const smt = parseFloat(window.getComputedStyle(target).scrollMarginTop);
+          offset = Number.isNaN(smt) ? 0 : smt;
+        }
+
+        const targetY = Math.max(
+          0,
+          Math.round(target.getBoundingClientRect().top + window.scrollY - offset)
+        );
+        window.scrollTo({ top: targetY, behavior: "smooth" });
+        if (window.history && typeof window.history.replaceState === "function") {
+          window.history.replaceState(null, "", hash);
+        }
+      });
+    });
+
+    /* ------------------------------------------ */
+    /* 區塊 4.5 & 4.9：pic 與 pic2 視差放大控制（rAF 節流 + 數值快取） */
+    /* ------------------------------------------ */
     const picSection = document.getElementById("model-feature-pic");
     const picImg = document.getElementById("modelPicImg");
     const igPicSection = document.getElementById("model-ig-pic");
     const igPicImg = document.getElementById("modelIgPicImg");
+    const lastParallaxScale = { pic: -1, igPic: -1 };
+    let parallaxRafId = 0;
 
-    function updateParallaxZoom(sectionEl, imgEl) {
+    function updateParallaxZoom(sectionEl, imgEl, cacheKey) {
       if (!sectionEl || !imgEl) return;
-      const navHeight = window.innerWidth <= 768 ? 60 : 80;
-      const viewHeight = Math.max(1, window.innerHeight - navHeight);
+      const navHeight = getSiteHeaderHeight();
+      const viewHeight = Math.max(1, sectionEl.offsetHeight || (window.innerHeight - navHeight));
       const rect = sectionEl.getBoundingClientRect();
 
       /* 當區塊從下方進入視窗到頂端抵達 navHeight 的過程中，畫面逐漸放大（1.0 -> 1.12） */
       const enterProgress = Math.max(0, Math.min(1, (viewHeight - (rect.top - navHeight)) / viewHeight));
-      const scale = 1 + enterProgress * 0.12;
-      imgEl.style.transform = "scale(" + scale.toFixed(4) + ")";
+      const scale = Math.round((1 + enterProgress * 0.12) * 1000) / 1000;
+      if (scale === lastParallaxScale[cacheKey]) return;
+      lastParallaxScale[cacheKey] = scale;
+      imgEl.style.transform = "translate3d(0, 0, 0) scale(" + scale + ")";
     }
 
-    function onParallaxScroll() {
-      updateParallaxZoom(picSection, picImg);
-      updateParallaxZoom(igPicSection, igPicImg);
+    function runParallaxUpdate() {
+      parallaxRafId = 0;
+      updateParallaxZoom(picSection, picImg, "pic");
+      updateParallaxZoom(igPicSection, igPicImg, "igPic");
     }
 
-    window.addEventListener("scroll", onParallaxScroll, { passive: true });
-    window.addEventListener("resize", onParallaxScroll);
-    onParallaxScroll();
-  })();
+    function scheduleParallaxUpdate() {
+      if (!parallaxRafId) {
+        parallaxRafId = window.requestAnimationFrame(runParallaxUpdate);
+      }
+    }
 
-  /* ------------------------------------------ */
-  /* 區塊 4.6：好騎推推滾動連動與影片輪播控制 */
-  /* ------------------------------------------ */
-  (function () {
+    window.addEventListener("scroll", scheduleParallaxUpdate, { passive: true });
+    window.addEventListener("resize", scheduleParallaxUpdate);
+    runParallaxUpdate();
+
+    /* ------------------------------------------ */
+    /* 區塊 4.6：好騎推推滾動連動與影片輪播控制（移除強制鎖定避免抖動） */
+    /* ------------------------------------------ */
     const recSection = document.getElementById("model-recommend");
+    const stickyStage = document.getElementById("recommendStickyStage");
     const splitTitle = document.getElementById("recommendSplitTitle");
     const titleLeft = document.getElementById("recommendTitleLeft");
     const titleRight = document.getElementById("recommendTitleRight");
@@ -4541,6 +4631,14 @@
     if (!recSection || !splitTitle || !titleLeft || !titleRight || !videoStage) return;
 
     let currentVideoIdx = 0;
+    let hasPreloadedAll = false;
+    let preloadTimer = null;
+    let recommendRafId = 0;
+    let lastTitleOpacity = -1;
+    let lastSplitDist = -1;
+    let lastVideoScale = -1;
+    let lastVideoOpacity = -1;
+    let lastIsInteractive = null;
 
     function loadSlideIframe(slideEl) {
       if (!slideEl) return;
@@ -4575,112 +4673,91 @@
       });
     }
 
-    let hasPausedAtFull = false;
-    let isPauseLocked = false;
-    let pauseTimer = null;
-    let unlockScrollY = 0;
-
-    function releasePauseLock() {
-      isPauseLocked = false;
-      if (pauseTimer) {
-        clearTimeout(pauseTimer);
-        pauseTimer = null;
-      }
-    }
-
-    function applySplitTransform(isMobile, dist) {
-      if (isMobile) {
-        /* 手機版：好騎在上往左移動，推推在下往右移動 */
-        titleLeft.style.transform = "translateX(" + (-dist) + "px)";
-        titleRight.style.transform = "translateX(" + dist + "px)";
-      } else {
-        titleLeft.style.transform = "translateX(" + (-dist) + "px)";
-        titleRight.style.transform = "translateX(" + dist + "px)";
-      }
-    }
-
-    function updateRecommendScroll() {
+    function runRecommendUpdate() {
+      recommendRafId = 0;
       const isMobile = window.innerWidth <= 768;
-      const navHeight = isMobile ? 60 : 80;
-      const viewHeight = Math.max(1, window.innerHeight - navHeight);
+      const navHeight = getSiteHeaderHeight();
+      const stageHeight = Math.max(1, (stickyStage && stickyStage.offsetHeight) || (window.innerHeight - navHeight));
       const rect = recSection.getBoundingClientRect();
-      const totalScrollable = Math.max(1, recSection.offsetHeight - viewHeight);
-
-      /* 影片 + 左右箭頭完整出現後的 1 秒停留期 */
-      if (isPauseLocked) {
-        window.scrollTo(0, unlockScrollY);
-        loadAllSlidesWhenReady();
-        if (isMobile) {
-          splitTitle.style.opacity = "0";
-          const fullSplit = window.innerWidth * 1.1;
-          applySplitTransform(isMobile, fullSplit);
-        } else {
-          splitTitle.style.opacity = "1";
-          const fullSplit = window.innerWidth * 0.56;
-          applySplitTransform(isMobile, fullSplit);
-        }
-        videoStage.style.transform = "scale(1)";
-        videoStage.style.opacity = "1";
-        videoStage.classList.add("is-interactive");
-        if (prevBtn) prevBtn.classList.add("is-visible");
-        if (nextBtn) nextBtn.classList.add("is-visible");
-        return;
-      }
+      const totalScrollable = Math.max(1, recSection.offsetHeight - stageHeight);
 
       /* 隨著好騎推推區塊往上覆蓋 pic，0 -> 1 漸進淡入並展開 */
-      const revealProgress = Math.max(0, Math.min(1, (viewHeight - (rect.top - navHeight)) / (viewHeight * 0.85)));
+      const revealProgress = Math.max(0, Math.min(1, (stageHeight - (rect.top - navHeight)) / (stageHeight * 0.85)));
       const stickyProgress = Math.max(0, Math.min(1, (navHeight - rect.top) / totalScrollable));
 
-      /* 0.00 ~ 0.25 黏住停頓區間：完整停留在正中間；0.25 ~ 1.00：左右分開並放大影片 */
-      const splitProgress = stickyProgress <= 0.25
-        ? 0
-        : Math.max(0, Math.min(1, (stickyProgress - 0.25) / 0.75));
-
-      if (splitProgress < 0.85) {
-        hasPausedAtFull = false;
+      /* 0.00 ~ 0.16：標題停留在正中間；0.16 ~ 0.68：分開並放大影片；0.68 ~ 1.00：純 CSS 自然停留區間不搶捲動 */
+      let splitProgress = 0;
+      if (stickyProgress > 0.16) {
+        splitProgress = stickyProgress >= 0.68
+          ? 1
+          : Math.max(0, Math.min(1, (stickyProgress - 0.16) / 0.52));
       }
 
       const exitFade = isMobile
         ? Math.max(0, 1 - Math.max(0, (splitProgress - 0.55) / 0.35))
         : 1;
-      const titleOpacity = revealProgress * exitFade;
+      const titleOpacity = Math.round(revealProgress * exitFade * 1000) / 1000;
       const splitMultiplier = isMobile ? 1.1 : 0.56;
-      const splitDistance = splitProgress * (window.innerWidth * splitMultiplier);
+      const splitDistance = Math.round(splitProgress * (window.innerWidth * splitMultiplier) * 10) / 10;
 
-      splitTitle.style.opacity = String(titleOpacity.toFixed(3));
-      applySplitTransform(isMobile, splitDistance);
-
-      /* 隨著【好騎】與【推推】分開距離變大，影片從 0.35 倍逐漸放大至 1.0（即設定的 70% 視窗高度） */
-      const videoScale = 0.35 + splitProgress * 0.65;
-      const videoOpacity = splitProgress > 0.02 ? Math.min(1, splitProgress * 1.35) : 0;
-      videoStage.style.transform = "scale(" + videoScale + ")";
-      videoStage.style.opacity = String(videoOpacity);
-
-      if (splitProgress > 0.15) {
-        loadAllSlidesWhenReady();
+      if (titleOpacity !== lastTitleOpacity) {
+        lastTitleOpacity = titleOpacity;
+        splitTitle.style.opacity = String(titleOpacity);
       }
 
-      if (splitProgress >= 0.96) {
-        videoStage.classList.add("is-interactive");
-        if (prevBtn) prevBtn.classList.add("is-visible");
-        if (nextBtn) nextBtn.classList.add("is-visible");
+      if (splitDistance !== lastSplitDist) {
+        lastSplitDist = splitDistance;
+        /* 手機版好騎在上往左、推推在下往右；桌機版左右分開 */
+        titleLeft.style.transform = "translate3d(" + (-splitDistance) + "px, 0, 0)";
+        titleRight.style.transform = "translate3d(" + splitDistance + "px, 0, 0)";
+      }
 
-        if (!hasPausedAtFull) {
-          hasPausedAtFull = true;
-          isPauseLocked = true;
-          unlockScrollY = window.scrollY;
-          pauseTimer = setTimeout(releasePauseLock, 1000);
-        }
-      } else {
-        videoStage.classList.remove("is-interactive");
-        if (prevBtn) prevBtn.classList.remove("is-visible");
-        if (nextBtn) nextBtn.classList.remove("is-visible");
+      /* 隨著【好騎】與【推推】分開距離變大，影片從 0.35 倍平滑放大至 1.0（即設定的 70% 視窗高度） */
+      const videoScale = splitProgress >= 1
+        ? 1
+        : Math.round((0.35 + splitProgress * 0.65) * 1000) / 1000;
+      const videoOpacity = splitProgress > 0.02
+        ? Math.round(Math.min(1, splitProgress * 1.35) * 1000) / 1000
+        : 0;
+
+      if (videoScale !== lastVideoScale) {
+        lastVideoScale = videoScale;
+        videoStage.style.transform = "translate3d(0, 0, 0) scale(" + videoScale + ")";
+      }
+
+      if (videoOpacity !== lastVideoOpacity) {
+        lastVideoOpacity = videoOpacity;
+        videoStage.style.opacity = String(videoOpacity);
+      }
+
+      const isInteractive = splitProgress >= 0.96;
+      if (isInteractive !== lastIsInteractive) {
+        lastIsInteractive = isInteractive;
+        videoStage.classList.toggle("is-interactive", isInteractive);
+        if (prevBtn) prevBtn.classList.toggle("is-visible", isInteractive);
+        if (nextBtn) nextBtn.classList.toggle("is-visible", isInteractive);
+      }
+
+      /* 避免動畫中途載入多支隱藏 iframe 造成掉幀，於影片展開完成後溫和預載一次 */
+      if (isInteractive && !hasPreloadedAll && videoSlides.length > 1) {
+        hasPreloadedAll = true;
+        if (preloadTimer) clearTimeout(preloadTimer);
+        preloadTimer = setTimeout(function () {
+          preloadTimer = null;
+          loadAllSlidesWhenReady();
+        }, 150);
       }
     }
 
-    window.addEventListener("scroll", updateRecommendScroll, { passive: true });
-    window.addEventListener("resize", updateRecommendScroll);
-    updateRecommendScroll();
+    function scheduleRecommendUpdate() {
+      if (!recommendRafId) {
+        recommendRafId = window.requestAnimationFrame(runRecommendUpdate);
+      }
+    }
+
+    window.addEventListener("scroll", scheduleRecommendUpdate, { passive: true });
+    window.addEventListener("resize", scheduleRecommendUpdate);
+    runRecommendUpdate();
   })();
 
   /* ------------------------------------------ */
