@@ -71,17 +71,14 @@
   {{- /* 4. JSON-LD 結構化資料 */ -}}
   {{ partial "seo-schema.html" . }}
 
-  {{- /* 5. GA4 追蹤碼（僅正式建置輸出，本機 hugo server 預覽不會混入流量） */ -}}
+  {{- /* 5. Google 代碼管理工具 GTM（僅正式建置輸出，本機 hugo server 預覽不會混入流量） */ -}}
   {{- if hugo.IsProduction -}}
-    {{- with site.Params.ga4_id -}}
-    <script async src="https://www.googletagmanager.com/gtag/js?id=GTM-K36CTVLS"></script>
-    <script id="ga4-config" data-ga-id="G-03JDW5FW40">
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag("js", new Date());
-      gtag("config", document.getElementById("ga4-config").dataset.gaId);
-    </script>
-    {{- end -}}
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-K36CTVLS"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
   {{- end -}}
   
   <style>
