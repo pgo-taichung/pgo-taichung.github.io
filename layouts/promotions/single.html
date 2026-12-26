@@ -493,28 +493,87 @@
         gap: 4px; /* 搭配按鈕 padding，視覺上兩個三角形間距約 24px */
     }
     .series-model-arrow {
+        position: relative;
+        isolation: isolate;
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        box-sizing: border-box;
         width: 36px;
         height: 36px;
+        min-width: 0;
+        min-height: 0;
+        margin: 0;
         padding: 0;
         border: none;
+        line-height: 0;
         background-color: transparent;
         color: #f03e46;
         cursor: pointer;
         border-radius: 50%;
         -webkit-tap-highlight-color: transparent;
         transition: color 0.2s ease, transform 0.18s ease, opacity 0.2s ease;
+
+        /* 微調光暈位置：正值往右／往下，負值往左／往上 */
+        --glow-x: 0px;
+        --glow-y: 0px;
+        /* 微調箭頭位置：正值往右／往下，負值往左／往上 */
+        --icon-x: 0px;
+        --icon-y: 0px;
+    }
+    /* 三角形視覺重心補償（可依肉眼再以 0.5px 增減） */
+    .series-model-arrow.prev {
+        --icon-x: -2px;
+    }
+    .series-model-arrow.next {
+        --icon-x: 2px;
+    }
+    /* 當箭頭為啟用狀態（顏色 #F03E46）時，於箭頭下方加上半透明閃爍光暈特效 */
+    .series-model-arrow:not(:disabled):not(.is-disabled)::before {
+        content: "";
+        position: absolute;
+        top: calc(50% + var(--glow-y));
+        left: calc(50% + var(--glow-x));
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background-color: #f03e4728;
+        pointer-events: none;
+        z-index: 0;
+        transform: translate(-50%, -50%) scale(1);
+        will-change: transform, opacity;
+        animation: seriesArrowPulse 1.6s ease-in-out infinite;
+    }
+    @keyframes seriesArrowPulse {
+        0%, 100% {
+            opacity: 0.18;
+            transform: translate(-50%, -50%) scale(0.75);
+        }
+        50% {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1.16);
+        }
     }
     .series-model-arrow svg {
+        position: relative;
+        z-index: 1;
+        flex-shrink: 0;
         display: block;
         width: 16px;
         height: 18px;
+        transform: translate(var(--icon-x), var(--icon-y));
     }
-    .series-model-arrow:hover:not(:disabled) {
-        color: #d62d35;
-        transform: scale(1.12);
+    /* 僅在支援滑鼠 hover 的裝置套用 hover 樣式，避免手機點擊後卡住 hover 而停止閃爍 */
+    @media (hover: hover) and (pointer: fine) {
+        .series-model-arrow:hover:not(:disabled) {
+            color: #d62d35;
+            transform: scale(1.12);
+        }
+        .series-model-arrow:hover:not(:disabled)::before {
+            animation: none;
+            opacity: 0.65;
+            transform: translate(-50%, -50%) scale(1.06);
+        }
     }
     .series-model-arrow:active:not(:disabled) {
         transform: scale(0.94);
@@ -821,14 +880,6 @@
         font-size: 22px;
     }
 
-    /* 尊重系統減少動態偏好 */
-    @media (prefers-reduced-motion: reduce) {
-        .model-promo-card.is-enter-next,
-        .model-promo-card.is-enter-prev {
-            animation: none;
-        }
-    }
-
     /* 平板與手機版響應式 */
     @media (max-width: 1024px) {
         .promo-page-wrapper {
@@ -879,7 +930,24 @@
         }
         .series-model-arrow {
             width: 32px;
-            height: 28px;
+            height: 32px; /* 改成正方形，確保光暈四周留白對稱 */
+        }
+        /* 手機版微調（正值往右／往下，負值往左／往上） */
+        .series-model-arrow.prev {
+            --icon-x: -1.5px;
+            --glow-x: 0px;
+            --glow-y: 0px;
+        }
+        .series-model-arrow.next {
+            --icon-x: 1.5px;
+            --glow-x: 0px;
+            --glow-y: 0px;
+        }
+        .series-model-arrow:not(:disabled):not(.is-disabled)::before {
+            width: 24px;
+            height: 24px;
+            background-color: rgba(240, 62, 70, 0.34);
+            animation: seriesArrowPulse 1.6s ease-in-out infinite;
         }
         .series-model-arrow svg {
             width: 13px;
@@ -985,6 +1053,19 @@
         .model-btn-line {
             font-size: 16px;
             padding: 9px 18px;
+        }
+    }
+
+    /* 尊重系統減少動態偏好（置於最後，確保手機版設定亦不會被上方規則覆蓋） */
+    @media (prefers-reduced-motion: reduce) {
+        .model-promo-card.is-enter-next,
+        .model-promo-card.is-enter-prev {
+            animation: none;
+        }
+        .series-model-arrow:not(:disabled):not(.is-disabled)::before {
+            animation: none;
+            opacity: 0.55;
+            transform: translate(-50%, -50%) scale(1);
         }
     }
 </style>

@@ -288,6 +288,12 @@
       scrollbar-width: none;
       -ms-overflow-style: none;
       touch-action: pan-x pan-y pinch-zoom;
+      cursor: grab;
+    }
+    .feature-carousel-track.is-dragging {
+      cursor: grabbing;
+      scroll-snap-type: none;
+      scroll-behavior: auto;
     }
     .feature-carousel-track::-webkit-scrollbar {
       display: none;
@@ -660,7 +666,7 @@
     gap: 10px;
     margin-top: 0;
     font-size: 16px;
-    font-weight: 400;
+    font-weight: 400; /*車色名稱之粗細調整*/
     color: #5b7b8c;
   }
   .diff-color-dot {
@@ -728,7 +734,7 @@
   background-color: #b7b7b7;
   color: #ffffff;
   font-size: 12px;
-  font-weight: 400;
+  font-weight: 400; /*車主手冊按鈕文字之粗細調整*/
   letter-spacing: 1px;
   text-decoration: none;
   white-space: nowrap;
@@ -784,7 +790,7 @@
     align-items: center;
     justify-content: center;
     font-size: 16px;
-    font-weight: 700;
+    font-weight: 700; /*車型切換按鈕文字之粗細調整*/
     cursor: pointer;
     transform: skewX(-18deg);
     transition: background-color 0.2s ease, color 0.2s ease;
@@ -802,7 +808,7 @@
   }
   .diff-heading {
     font-size: 18px;
-    font-weight: 400;
+    font-weight: 400; /*「不同之處」標題之粗細調整*/
     color: #3D201D;
     margin: 0 0 16px 0;
     letter-spacing: 1px;
@@ -820,7 +826,7 @@
     flex-direction: column;
     gap: 4px;
     font-size: 24px;
-    font-weight: 700;
+    font-weight: 560; /*特色項目主標題之粗細調整*/
     color: #240704;
     line-height: 1.5;
   }
@@ -847,7 +853,7 @@
     align-items: baseline;
     gap: 8px;
     font-size: 16px;
-    font-weight: 400;
+    font-weight: 400; /*特色項目子說明文字之粗細調整*/
     color: #3D201D;
     line-height: 1.6;
   }
@@ -878,7 +884,7 @@
     color: #F03E46;
     font-size: 28px;
     font-style: italic;
-    font-weight: 600;
+    font-weight: 580; /*「了解優惠」文字之粗細調整*/
     letter-spacing: 6px;
     white-space: nowrap;
     margin-left: calc(68% - 5ch);
@@ -1345,7 +1351,7 @@
     justify-content: center;
   }
   .model-instagram-inner {
-    width: 92%;
+    width: 100%;
     max-width: 1120px;
     margin: 0 auto;
     position: relative;
@@ -1779,7 +1785,7 @@
   .ig-stack-stage {
     position: relative;
     width: 100%;
-    height: 620px;
+    height: 720px; /*桌機版 Instagram 整體舞台高度調整（原本 620px，建議比下方卡片多出約 40px）*/
     margin: 0 auto;
     display: flex;
     align-items: center;
@@ -1790,7 +1796,7 @@
     top: 50%;
     left: 50%;
     width: 330px;
-    height: 580px;
+    height: 680px; /*桌機版 Instagram 嵌入卡片高度調整（原本 580px）*/
     border-radius: 5px;
     background-color: #faf5f5;
     overflow: hidden;
@@ -2130,7 +2136,7 @@
     /* 2. 6 項特色改為雙欄網格（3 排），高度直接減半 */
     .diff-heading {
       font-size: 13px;
-      font-weight: 400;
+      font-weight: 400; /*手機版「不同之處」標題之粗細調整*/
       margin: 0 0 6px 0; /* 原本 16px → 省下 10px */
     }
     .diff-items {
@@ -2544,11 +2550,11 @@
     }
 
     .ig-stack-stage {
-      height: 490px;
+      height: 580px; /*手機版 Instagram 整體舞台高度調整（原本 490px，建議比下方卡片多出約 40px）*/
     }
     .ig-stack-card {
       width: 240px;
-      height: 450px;
+      height: 540px; /*手機版 Instagram 嵌入卡片高度調整（原本 450px）*/
       border-radius: 5px;
     }
     .ig-nav-btn {
@@ -3687,9 +3693,22 @@
       let autoTimer = null;
       let scrollRaf = null;
       let dotClickLockTimer = null;
+      let snapRestoreTimer = null;
       let isDotScrolling = false;
       let hasUserInteractedOnMobile = false;
+      let isHovered = false;
       let lastTrackWidth = track.clientWidth;
+
+      /* 桌機滑鼠拖曳狀態 */
+      let isPointerDown = false;
+      let isDragging = false;
+      let activePointerId = null;
+      let dragStartX = 0;
+      let dragStartY = 0;
+      let dragStartScrollLeft = 0;
+      let lastDragX = 0;
+      let lastDragTime = 0;
+      let dragVelocity = 0;
 
       function isMobile() {
         return mobileQuery.matches;
@@ -3716,58 +3735,220 @@
         }
       }
 
+      function clearSnapRestoreTimer() {
+        if (snapRestoreTimer) {
+          clearTimeout(snapRestoreTimer);
+          snapRestoreTimer = null;
+        }
+      }
+
       function showSlide(index, smooth) {
         const nextIndex = (index + slides.length) % slides.length;
         currentIndex = nextIndex;
         updateDots(nextIndex);
         updateSlidesClass(nextIndex);
 
-        if (isMobile()) {
-          const width = track.clientWidth;
-          if (width > 0) {
-            isDotScrolling = true;
-            if (dotClickLockTimer) clearTimeout(dotClickLockTimer);
-            track.scrollTo({
-              left: nextIndex * width,
-              behavior: smooth === false ? "auto" : "smooth"
-            });
-            dotClickLockTimer = setTimeout(function () {
-              isDotScrolling = false;
-            }, smooth === false ? 50 : 600);
-          }
+        const width = track.clientWidth;
+        if (width > 0) {
+          isDotScrolling = true;
+          clearSnapRestoreTimer();
+          track.style.scrollSnapType = "";
+          if (dotClickLockTimer) clearTimeout(dotClickLockTimer);
+          track.scrollTo({
+            left: nextIndex * width,
+            behavior: smooth === false ? "auto" : "smooth"
+          });
+          dotClickLockTimer = setTimeout(function () {
+            isDotScrolling = false;
+            dotClickLockTimer = null;
+          }, smooth === false ? 50 : 600);
         }
       }
 
       function resetTimer() {
         stopTimer();
         if (isMobile() && hasUserInteractedOnMobile) return;
+        if (!isMobile() && isHovered) return;
         autoTimer = setInterval(function () {
           showSlide(currentIndex + 1, true);
         }, 3000);
       }
 
       function syncFromScroll() {
-        if (!isMobile() || isDotScrolling) return;
+        if (isDotScrolling || isDragging) return;
         const width = track.clientWidth;
         if (width <= 0) return;
         const idx = Math.round(track.scrollLeft / width);
         const clamped = Math.max(0, Math.min(slides.length - 1, idx));
         if (clamped !== currentIndex) {
           currentIndex = clamped;
-          hasUserInteractedOnMobile = true;
-          stopTimer();
           updateDots(clamped);
           updateSlidesClass(clamped);
+          if (isMobile()) {
+            hasUserInteractedOnMobile = true;
+            stopTimer();
+          }
         }
       }
 
       track.addEventListener("scroll", function () {
-        if (!isMobile()) return;
         if (scrollRaf) cancelAnimationFrame(scrollRaf);
         scrollRaf = requestAnimationFrame(syncFromScroll);
       }, { passive: true });
 
+      track.addEventListener("dragstart", function (event) {
+        event.preventDefault();
+      });
+
+      function cleanupDragListeners() {
+        window.removeEventListener("pointermove", onPointerMove);
+        window.removeEventListener("pointerup", onPointerUp);
+        window.removeEventListener("pointercancel", onPointerUp);
+        window.removeEventListener("blur", onWindowBlur);
+      }
+
+      function onPointerMove(event) {
+        if (!isPointerDown || event.pointerId !== activePointerId) return;
+
+        const dx = event.clientX - dragStartX;
+        const dy = event.clientY - dragStartY;
+
+        if (!isDragging) {
+          if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return;
+          if (Math.abs(dy) > Math.abs(dx)) {
+            cleanupDragListeners();
+            isPointerDown = false;
+            activePointerId = null;
+            if (!isMobile() && !isHovered) resetTimer();
+            return;
+          }
+          isDragging = true;
+          track.classList.add("is-dragging");
+          track.style.scrollSnapType = "none";
+        }
+
+        if (event.cancelable) event.preventDefault();
+
+        const rect = track.getBoundingClientRect();
+        const zoomScale = (track.clientWidth > 0 && rect.width > 0) ? (rect.width / track.clientWidth) : 1;
+        const scaledDx = dx / zoomScale;
+
+        const now = performance.now();
+        const dt = Math.max(1, now - lastDragTime);
+        const instantVx = (event.clientX - lastDragX) / (dt * zoomScale);
+        dragVelocity = dragVelocity * 0.4 + instantVx * 0.6;
+        lastDragX = event.clientX;
+        lastDragTime = now;
+
+        const maxScroll = Math.max(0, (slides.length - 1) * track.clientWidth);
+        track.scrollLeft = Math.max(0, Math.min(maxScroll, dragStartScrollLeft - scaledDx));
+      }
+
+      function finishDrag() {
+        if (!isPointerDown) return;
+
+        const wasDragging = isDragging;
+        const totalDx = lastDragX - dragStartX;
+        const vx = (performance.now() - lastDragTime > 80) ? 0 : dragVelocity;
+
+        cleanupDragListeners();
+        isPointerDown = false;
+        isDragging = false;
+        activePointerId = null;
+        track.classList.remove("is-dragging");
+
+        if (!wasDragging) {
+          if (!isMobile() && !isHovered) resetTimer();
+          return;
+        }
+
+        const width = track.clientWidth;
+        if (width > 0) {
+          const startIdx = Math.max(0, Math.min(slides.length - 1, Math.round(dragStartScrollLeft / width)));
+          const rawIdx = track.scrollLeft / width;
+          let targetIdx = Math.round(rawIdx);
+          const delta = rawIdx - startIdx;
+
+          if (Math.abs(vx) > 0.3 && Math.abs(totalDx) >= 20) {
+            targetIdx = vx < 0 ? Math.ceil(rawIdx) : Math.floor(rawIdx);
+          } else if (delta >= 0.18 && delta < 0.5) {
+            targetIdx = Math.ceil(rawIdx);
+          } else if (delta <= -0.18 && delta > -0.5) {
+            targetIdx = Math.floor(rawIdx);
+          }
+
+          targetIdx = Math.max(0, Math.min(slides.length - 1, targetIdx));
+          currentIndex = targetIdx;
+          updateDots(targetIdx);
+          updateSlidesClass(targetIdx);
+
+          isDotScrolling = true;
+          if (dotClickLockTimer) {
+            clearTimeout(dotClickLockTimer);
+            dotClickLockTimer = null;
+          }
+          clearSnapRestoreTimer();
+          track.scrollTo({
+            left: targetIdx * width,
+            behavior: "smooth"
+          });
+          snapRestoreTimer = setTimeout(function () {
+            track.style.scrollSnapType = "";
+            isDotScrolling = false;
+            snapRestoreTimer = null;
+          }, 450);
+        } else {
+          track.style.scrollSnapType = "";
+        }
+
+        if (!isMobile() && !isHovered) {
+          resetTimer();
+        }
+      }
+
+      function onPointerUp(event) {
+        if (!isPointerDown || (event && event.pointerId !== activePointerId)) return;
+        finishDrag();
+      }
+
+      function onWindowBlur() {
+        finishDrag();
+      }
+
+      track.addEventListener("pointerdown", function (event) {
+        /* 觸控交給原生 scroll-snap，僅滑鼠與觸控筆走自訂拖曳 */
+        if (event.pointerType === "touch") return;
+        if (event.pointerType === "mouse" && event.button !== 0) return;
+
+        clearSnapRestoreTimer();
+        track.style.scrollSnapType = "";
+        if (dotClickLockTimer) {
+          clearTimeout(dotClickLockTimer);
+          dotClickLockTimer = null;
+        }
+        isDotScrolling = false;
+        stopTimer();
+
+        cleanupDragListeners();
+        isPointerDown = true;
+        isDragging = false;
+        activePointerId = event.pointerId;
+        dragStartX = event.clientX;
+        dragStartY = event.clientY;
+        dragStartScrollLeft = track.scrollLeft;
+        lastDragX = event.clientX;
+        lastDragTime = performance.now();
+        dragVelocity = 0;
+
+        window.addEventListener("pointermove", onPointerMove, { passive: false });
+        window.addEventListener("pointerup", onPointerUp);
+        window.addEventListener("pointercancel", onPointerUp);
+        window.addEventListener("blur", onWindowBlur);
+      });
+
       track.addEventListener("touchstart", function () {
+        clearSnapRestoreTimer();
+        track.style.scrollSnapType = "";
         isDotScrolling = false;
         if (dotClickLockTimer) {
           clearTimeout(dotClickLockTimer);
@@ -3778,6 +3959,8 @@
 
       function handleTouchEnd() {
         if (isMobile() && !hasUserInteractedOnMobile) {
+          resetTimer();
+        } else if (!isMobile() && !isHovered) {
           resetTimer();
         }
       }
@@ -3793,35 +3976,32 @@
             stopTimer();
             showSlide(targetIdx, true);
           } else {
-            showSlide(targetIdx, false);
+            showSlide(targetIdx, true);
             resetTimer();
           }
         });
       });
 
       carousel.addEventListener("mouseenter", function () {
+        isHovered = true;
         if (!isMobile()) stopTimer();
       });
       carousel.addEventListener("mouseleave", function () {
-        if (!isMobile()) resetTimer();
+        isHovered = false;
+        if (!isMobile() && !isDragging) resetTimer();
       });
 
       function handleViewportChange() {
         const width = track.clientWidth;
         lastTrackWidth = width;
-        if (isMobile()) {
-          if (width > 0) {
-            track.scrollLeft = currentIndex * width;
-          }
-          if (hasUserInteractedOnMobile) {
-            stopTimer();
-          } else {
-            resetTimer();
-          }
+        if (width > 0) {
+          track.scrollLeft = currentIndex * width;
+        }
+        updateSlidesClass(currentIndex);
+        updateDots(currentIndex);
+        if (isMobile() && hasUserInteractedOnMobile) {
+          stopTimer();
         } else {
-          track.scrollLeft = 0;
-          updateSlidesClass(currentIndex);
-          updateDots(currentIndex);
           resetTimer();
         }
       }
@@ -3833,7 +4013,7 @@
       }
 
       window.addEventListener("resize", function () {
-        if (!isMobile() || isDotScrolling) return;
+        if (isDotScrolling || isDragging) return;
         const width = track.clientWidth;
         if (width > 0 && Math.abs(width - lastTrackWidth) > 2) {
           lastTrackWidth = width;
